@@ -26,14 +26,14 @@ Corre `sql/2027_setup.sql` completo (SQL Editor › New query › Run). Crea, en
 | Campo | Valor |
 |---|---|
 | Modelo | **Lead/Oportunidad** |
-| Activador | **Al crear y actualizar** |
+| Activador | **Al actualizar** (no "al crear": el formulario web escribe los cursos un instante después de crear la oportunidad) |
 | Aplicar en | *Oportunidad* contiene `Inscripción` |
-| Al actualizar | *Oportunidad*, *Etapa*, *Activo* |
+| Al actualizar | *Notas*, *Etapa*, *Activo* |
 | Acción | **Enviar notificación webhook** "Enviar inscripción al panel 2027" |
 | Campos | Oportunidad, Nombre del contacto, Correo electrónico, Teléfono, Nombre de la compañía, Etapa, Notas, Activo, Creado el |
 
-**Lo único que falta ahí:** abre la acción "Enviar inscripción al panel 2027" y en **URL** pega tu token
-al final, después de `?token=` (el mismo valor del secreto del paso 2.3).
+El token ya está puesto al final del URL y en el secreto `ODOO_WEBHOOK_TOKEN` de Supabase (deben ser iguales).
+Probado el 13-dic-2026: la inscripción llega con cursos y semestre como *Pendiente* y se actualiza a *Inscrito*.
 
 Odoo manda la etapa como número; la función lo traduce (5 = Pendiente, 6 = Inscrito). Si algún día
 creas otra etapa, agrégala en `ETAPAS` dentro de `index.ts`.
