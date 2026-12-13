@@ -1,6 +1,6 @@
 # MedStudents · Panel 2027 (ENE–JUN 2027)
 
-Panel de inscripciones, cobranza y finanzas del ciclo 2027, versión `2027.4` (visible abajo en el menú).
+Panel de inscripciones, cobranza y finanzas del ciclo 2027, versión `2027.5` (visible abajo en el menú).
 Interfaz **Liquid Glass** del prototipo "Panel MedStudents v2".
 
 - **Las inscripciones llegan del CRM de Odoo** (formulario `/inscripcion` del sistema de inscripción
