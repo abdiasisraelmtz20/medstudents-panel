@@ -366,46 +366,6 @@
     .msadm .topbar .actions .btn{flex:1 1 45%}
     .msadm input[type=checkbox]{width:24px!important;height:24px!important}
   }
-
-  /* ============ MS27 SKIN · Editorial claro (Propuesta A del Panel v2) ============ */
-  .msadm{--bg:#F6F4EE;--line:#E4E1D8;--ink:#0F1E33;--ink-soft:#5B6B80;--r:12px;
-    --shadow:0 1px 2px rgba(4,45,90,.05)}
-  .msadm{font-family:Inter,'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg)}
-  .msadm .side{background:#042D5A}
-  .msadm .nav button{color:#D7E0EE;border-radius:8px}
-  .msadm .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
-  .msadm .nav button.on{background:#fff;color:#042D5A;box-shadow:none}
-  .msadm .nav button.on .ic{filter:none}
-  .msadm .nav .sep{color:#9FB2CC;letter-spacing:1.2px}
-  .msadm .topbar h2,.msadm .hval,.msadm .kpi .val,.msadm .ms27-num{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;letter-spacing:.5px}
-  .msadm .topbar h2{font-size:46px;line-height:.95;color:#042D5A}
-  .msadm .topbar .sub{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600;color:#5B6B80}
-  .msadm .hval{font-size:52px;line-height:1}
-  .msadm .kpi .val{font-size:34px}
-  .msadm .card,.msadm .kpi,.msadm .hcard.pend{background:#fff;border:1px solid var(--line);box-shadow:none;border-radius:12px}
-  .msadm .hcard.ing{background:#042D5A}
-  .msadm .card .hd h3{color:#042D5A;font-weight:700}
-  .msadm .btn{border-radius:8px;min-height:38px}
-  .msadm .btn.pri{background:#EF4150;border-color:#EF4150;color:#fff}
-  .msadm .btn.navy{background:#042D5A;color:#fff}
-  .msadm table thead th{color:#5B6B80;font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}
-  /* acciones principales siempre visibles (lección del v1) */
-  .msadm .tbl-wrap td:last-child,.msadm .tbl-wrap th:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(4,45,90,.15)}
-  .msadm .tbl-wrap thead th:last-child{background:#FBFAF6}
-  /* tarjeta Hoy */
-  .msadm .ms27-hoy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
-  .msadm .ms27-hoy a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-radius:10px;background:#fff;border:1px solid var(--line);text-decoration:none;color:#0F1E33;font-size:13.5px;font-weight:600;cursor:pointer}
-  .msadm .ms27-hoy a:hover{border-color:#042D5A}
-  .msadm .ms27-hoy a.alerta{background:#FFF1F2;border-color:#F7C5CA}
-  .msadm .ms27-hoy a b{font-family:'Bebas Neue',Impact,sans-serif;font-size:30px;font-weight:400;color:#042D5A;line-height:1}
-  .msadm .ms27-hoy a.alerta b{color:#EF4150}
-  .msadm .ms27-ciclo{display:inline-flex;align-items:center;gap:6px;background:#FBF3DD;color:#6B5312;border:1px solid #EAD9A6;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.6px}
-  .msadm .ms27-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#042D5A;color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:16px}
-  .msadm .ms27-banner b{color:#C8A84B}
-  .msadm .ms27-banner .btn{background:#C8A84B;color:#042D5A;border:none;font-weight:700}
-  #ms27Nueva{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#EF4150;color:#fff;padding:10px 18px;border-radius:999px;font:600 13px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.2);cursor:pointer}
-  @media(max-width:900px){.msadm .ms27-hoy{grid-template-columns:repeat(2,minmax(0,1fr))}.msadm .topbar h2{font-size:36px}}
-
 </style>
 
 
@@ -481,13 +441,230 @@
     <div class="gsr-res" id="msadmGSres"></div>
   </div>
 </div>
+<style id="ms27Skin">
+  /* ============ MS27 SKIN · Liquid Glass (Panel MedStudents v2 · prototipo navegable) ============ */
+  .msadm{--lg-bg1:#EEF1F8;--lg-bg2:#E4E9F4;--lg-bg3:#F4EEE4;--lg-ink:#0B1B33;--lg-ink2:#4D5D78;--lg-head:#042D5A;
+    --lg-glass:rgba(255,255,255,.56);--lg-inner:rgba(255,255,255,.55);--lg-innerh:rgba(255,255,255,.85);--lg-solid:rgba(255,255,255,.95);
+    --lg-edge:rgba(255,255,255,.8);--lg-line:rgba(4,45,90,.11);--lg-track:rgba(4,45,90,.1);--lg-red:#C01826;--lg-green:#17663F;--lg-gold:#6B5312;
+    --lg-okbg:rgba(52,199,89,.16);--lg-okbd:rgba(52,199,89,.36);--lg-warnbg:rgba(200,168,75,.24);--lg-warnbd:rgba(200,168,75,.5);
+    --lg-badbg:rgba(239,65,80,.13);--lg-badbd:rgba(239,65,80,.34);--lg-brandA:#0A4A8F;--lg-brandB:#042D5A;--lg-shadow:rgba(4,45,90,.32);
+    --lg-shine:rgba(255,255,255,.6);--lg-b1:rgba(4,45,90,.5);--lg-b2:rgba(239,65,80,.4);--lg-b3:rgba(200,168,75,.45);--lg-b4:rgba(120,160,255,.35);
+    --lg-field:rgba(255,255,255,.75);--lg-scrim:rgba(8,20,42,.38);
+    --bg:transparent;--ink:var(--lg-ink);--line:var(--lg-line);--ink-soft:var(--lg-ink2)}
+  .msadm.ms27-dark{--lg-bg1:#050F21;--lg-bg2:#07172F;--lg-bg3:#0E1422;--lg-ink:#EEF3FB;--lg-ink2:#AEBCD3;--lg-head:#F3F7FE;
+    --lg-glass:rgba(22,40,72,.5);--lg-inner:rgba(255,255,255,.07);--lg-innerh:rgba(255,255,255,.14);--lg-solid:rgba(255,255,255,.18);
+    --lg-edge:rgba(255,255,255,.16);--lg-line:rgba(255,255,255,.12);--lg-track:rgba(255,255,255,.14);--lg-red:#FF8D97;--lg-green:#72E3A4;--lg-gold:#F2D27A;
+    --lg-okbg:rgba(52,199,89,.18);--lg-okbd:rgba(114,227,164,.4);--lg-warnbg:rgba(200,168,75,.2);--lg-warnbd:rgba(242,210,122,.45);
+    --lg-badbg:rgba(239,65,80,.2);--lg-badbd:rgba(255,141,151,.45);--lg-brandA:#3B82F6;--lg-brandB:#1D4ED8;--lg-shadow:rgba(0,0,0,.55);
+    --lg-shine:rgba(255,255,255,.13);--lg-b1:rgba(40,110,220,.42);--lg-b2:rgba(239,65,80,.3);--lg-b3:rgba(200,168,75,.24);--lg-b4:rgba(90,70,220,.3);
+    --lg-field:rgba(255,255,255,.1);--lg-scrim:rgba(0,0,0,.55)}
+
+  /* lienzo */
+  .msadm{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif !important;color:var(--lg-ink) !important;
+    -webkit-font-smoothing:antialiased;position:relative;min-height:100vh;
+    background:linear-gradient(160deg,var(--lg-bg1) 0%,var(--lg-bg2) 50%,var(--lg-bg3) 100%) fixed !important;transition:color .3s}
+  .msadm .ms27-blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .msadm .ms27-blobs i{position:absolute;border-radius:999px;filter:blur(34px)}
+  .msadm .ms27-blobs i:nth-child(1){width:520px;height:520px;left:-140px;top:-160px;background:var(--lg-b1)}
+  .msadm .ms27-blobs i:nth-child(2){width:420px;height:420px;right:-120px;top:120px;background:var(--lg-b2)}
+  .msadm .ms27-blobs i:nth-child(3){width:460px;height:460px;left:30%;bottom:-220px;background:var(--lg-b3)}
+  .msadm .ms27-blobs i:nth-child(4){width:340px;height:340px;right:22%;top:-120px;background:var(--lg-b4)}
+  .msadm .app{position:relative;z-index:1;gap:22px;padding:22px;background:transparent !important;align-items:flex-start}
+  .msadm .main{background:transparent !important;padding:0 !important;min-width:0}
+
+  /* vidrio */
+  .msadm .side,.msadm .card,.msadm .kpi,.msadm .hcard,.msadm .modal,.msadm .gsr-box,.msadm .lock .caja,.msadm .ms27-glass{
+    background:var(--lg-glass) !important;backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+    border:1px solid var(--lg-edge) !important;border-radius:28px !important;color:var(--lg-ink);
+    box-shadow:0 1px 0 var(--lg-shine) inset,0 18px 40px -20px var(--lg-shadow),0 2px 6px rgba(4,45,90,.05) !important}
+  .msadm .card,.msadm .kpi,.msadm .hcard{position:relative;isolation:isolate}
+  .msadm .card::before,.msadm .kpi::before,.msadm .hcard::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+    background:radial-gradient(380px circle at var(--mx,30%) var(--my,0%),var(--lg-shine),transparent 65%) fixed;opacity:.75}
+
+  /* menú lateral */
+  .msadm .side{width:252px !important;height:calc(100vh - 44px) !important;top:22px !important;padding:20px 14px 14px;overflow:auto;color:var(--lg-ink) !important}
+  .msadm .side .brand{border:0 !important;padding:4px 8px 14px !important;text-align:left}
+  .msadm .side .brand h1,.msadm .side .brand .brand-txt{color:var(--lg-head) !important}
+  .msadm .side .brand p{color:var(--lg-gold) !important}
+  .msadm .nav{padding:0 !important}
+  .msadm .nav button{display:flex;align-items:center;gap:12px;width:100%;height:44px;margin:0 0 4px;padding:0 14px !important;border:0 !important;border-radius:999px !important;
+    background:transparent !important;color:var(--lg-ink2) !important;font-size:14px;font-weight:500;transition:color .2s,background .25s}
+  .msadm .nav button:hover{color:var(--lg-ink) !important;background:var(--lg-inner) !important}
+  .msadm .nav button.on{background:var(--lg-solid) !important;color:var(--lg-head) !important;font-weight:650;box-shadow:0 1px 0 var(--lg-shine) inset,0 8px 18px -10px var(--lg-shadow) !important}
+  .msadm .nav button.on::before{display:none !important}
+  .msadm .nav button .ic{filter:none !important;width:22px;text-align:center}
+  .msadm .nav .sep{height:auto;margin:14px 14px 6px;padding-top:10px;border-top:1px solid var(--lg-line);color:var(--lg-ink2) !important;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+  .msadm .side-foot,.msadm .side-foot *{color:var(--lg-ink2)}
+  .msadm .side-foot{border-top:1px solid var(--lg-line) !important;background:transparent !important}
+  .msadm .side-foot button,.msadm .side-foot a{color:var(--lg-ink) !important}
+  .msadm .foot-foto{border-color:#C8A84B !important}
+  #msadmVersion{left:auto !important;right:14px !important;bottom:12px !important;border-radius:999px !important;background:linear-gradient(145deg,#E2C66F,#C8A84B) !important}
+
+  /* encabezado */
+  .msadm .topbar{background:transparent !important;border:0 !important;padding:4px 4px 18px !important;position:static}
+  .msadm .topbar h2{font-family:inherit !important;font-size:26px !important;font-weight:700 !important;letter-spacing:-.7px !important;color:var(--lg-head) !important;line-height:1.15 !important}
+  .msadm .topbar .sub,.msadm .topbar p{font-size:13px !important;letter-spacing:0 !important;text-transform:none !important;font-weight:400 !important;color:var(--lg-ink2) !important}
+
+  /* tarjetas y cifras */
+  .msadm .card{padding:22px 24px !important;margin-bottom:20px !important}
+  .msadm .card .hd{border:0 !important;padding:0 0 12px !important;background:transparent !important}
+  .msadm .card .hd h3,.msadm .card h3{font-size:16px !important;font-weight:700 !important;letter-spacing:-.3px;color:var(--lg-head) !important;font-family:inherit !important}
+  .msadm .kpis{gap:16px !important}
+  .msadm .kpi{padding:20px 22px !important}
+  .msadm .kpi .lbl,.msadm .kpi .lab,.msadm .hcard .hlab{font-size:13px !important;font-weight:500 !important;color:var(--lg-ink2) !important;letter-spacing:0 !important;text-transform:none !important}
+  .msadm .kpi .val,.msadm .hval,.msadm .ms27-num{font-family:inherit !important;font-weight:700 !important;letter-spacing:-1px !important;font-variant-numeric:tabular-nums;color:var(--lg-head) !important}
+  .msadm .kpi .val{font-size:30px !important}
+  .msadm .hval{font-size:34px !important;line-height:1 !important}
+  .msadm .hcard.ing{background:linear-gradient(160deg,rgba(10,74,143,.9),rgba(4,45,90,.92)) !important;color:#fff !important;border-color:rgba(255,255,255,.28) !important}
+  .msadm .hcard.ing *{color:#fff !important}
+  .msadm .hcard.ing .hval{color:#F2D27A !important}
+  .msadm.ms27-dark .hcard.ing{background:linear-gradient(160deg,rgba(200,168,75,.3),rgba(200,168,75,.12)) !important;border-color:rgba(242,210,122,.4) !important}
+  .msadm .kpi[style*="border-left"],.msadm .kpi[class*="kpi "]{border-left-width:1px !important}
+
+  /* botones */
+  .msadm .btn{min-height:40px;padding:0 18px !important;border-radius:999px !important;border:1px solid var(--lg-edge) !important;font-weight:600 !important;
+    background:var(--lg-inner) !important;color:var(--lg-head) !important;box-shadow:none !important;transition:transform .15s,background .2s,filter .2s}
+  .msadm .btn:hover{background:var(--lg-innerh) !important}
+  .msadm .btn:active{transform:scale(.97)}
+  .msadm .btn.sm{min-height:32px;padding:0 12px !important;font-size:12.5px}
+  .msadm .btn.pri,.msadm .btn.navy{background:linear-gradient(180deg,var(--lg-brandA),var(--lg-brandB)) !important;color:#fff !important;border-color:rgba(255,255,255,.3) !important;
+    box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 24px -12px var(--lg-brandB) !important}
+  .msadm .btn.pri:hover,.msadm .btn.navy:hover{filter:brightness(1.08)}
+  .msadm .btn.red,.msadm .btn.danger,.msadm .btn.del{background:linear-gradient(180deg,#EC4A58,#CE2536) !important;color:#fff !important;border-color:rgba(255,255,255,.3) !important}
+  .msadm .btn.wa,.msadm .btn.ok,.msadm a.wa{background:linear-gradient(180deg,#1A9A4C,#13733A) !important;color:#fff !important;border-color:rgba(255,255,255,.3) !important}
+  .msadm .btn.ghost{background:transparent !important;border-color:transparent !important}
+
+  /* chips / estados */
+  .msadm .pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px !important;border-radius:999px !important;font-size:12px !important;font-weight:600 !important;
+    background:var(--lg-inner) !important;border:1px solid var(--lg-edge) !important;color:var(--lg-ink) !important}
+  .msadm .pill.ok,.msadm .pill.green{color:var(--lg-green) !important;background:var(--lg-okbg) !important;border-color:var(--lg-okbd) !important}
+  .msadm .pill.gold,.msadm .pill.warn,.msadm .pill.amber{color:var(--lg-gold) !important;background:var(--lg-warnbg) !important;border-color:var(--lg-warnbd) !important}
+  .msadm .pill.bad,.msadm .pill.red,.msadm .pill.err{color:var(--lg-red) !important;background:var(--lg-badbg) !important;border-color:var(--lg-badbd) !important}
+
+  /* tablas: filas flotantes */
+  .msadm .tbl-wrap{background:transparent !important;border:0 !important;box-shadow:none !important}
+  .msadm table{border-collapse:separate !important;border-spacing:0 6px !important;background:transparent !important}
+  .msadm table thead th{background:transparent !important;border:0 !important;font-size:12px !important;font-weight:600 !important;color:var(--lg-ink2) !important;
+    text-transform:none !important;letter-spacing:0 !important;padding:0 14px 2px !important}
+  .msadm table tbody td{background:var(--lg-inner) !important;border:0 !important;border-top:1px solid var(--lg-edge) !important;padding:11px 14px !important;color:var(--lg-ink)}
+  .msadm table tbody td:first-child{border-radius:14px 0 0 14px}
+  .msadm table tbody td:last-child{border-radius:0 14px 14px 0}
+  .msadm table tbody tr:hover td{background:var(--lg-innerh) !important}
+
+  /* campos */
+  .msadm input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.msadm select,.msadm textarea{
+    border-radius:14px !important;border:1px solid var(--lg-edge) !important;background:var(--lg-field) !important;color:var(--lg-ink) !important;font-family:inherit}
+  .msadm input:not([type=checkbox]):not([type=radio]):not([type=file]),.msadm select{min-height:42px}
+  .msadm .fld label{font-size:12px !important;font-weight:600 !important;color:var(--lg-ink2) !important}
+  .msadm input[type=checkbox],.msadm input[type=radio]{accent-color:#0A4A8F}
+
+  /* barras */
+  .msadm .bar-track,.msadm .prog,.msadm .cd-track{background:var(--lg-track) !important;border-radius:999px !important;border:0 !important}
+  .msadm .bar-fill,.msadm .prog>div,.msadm .prog>i{border-radius:999px !important;background:linear-gradient(90deg,var(--lg-brandA),var(--lg-brandB)) !important}
+
+  /* modal, buscador, aviso */
+  .msadm .overlay,.msadm .gsr{background:var(--lg-scrim) !important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .msadm .modal{animation:ms27Pop .34s cubic-bezier(.2,1.1,.3,1)}
+  .msadm .modal .mh,.msadm .modal .mf{background:transparent !important;border-color:var(--lg-line) !important}
+  .msadm .modal .mh h3{color:var(--lg-head) !important;font-family:inherit !important;font-weight:700}
+  .msadm .toast{border-radius:999px !important;background:var(--lg-solid) !important;color:var(--lg-head) !important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    border:1px solid var(--lg-edge) !important;box-shadow:0 18px 40px -16px var(--lg-shadow) !important;font-weight:600}
+  .msadm .empty{color:var(--lg-ink2) !important}
+  @keyframes ms27Pop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes ms27In{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
+  .msadm .main.ms27-anim>*{animation:ms27In .42s cubic-bezier(.2,.8,.2,1)}
+  .msadm .ms27-banner .ms27-ciclo{color:#F2D27A;background:rgba(255,255,255,.12);border-color:rgba(242,210,122,.45)}
+  .msadm .side .brand-logo{width:72px !important;height:auto}
+
+  /* pantalla de entrada: elige usuario */
+  .msadm .lock{background:linear-gradient(160deg,var(--lg-bg1) 0%,var(--lg-bg2) 50%,var(--lg-bg3) 100%) !important}
+  .msadm .lock .caja{max-width:480px !important;width:calc(100% - 40px) !important;padding:30px 30px 22px !important;overflow:visible}
+  .msadm .lock .lk-cuerpo{display:block !important}
+  .msadm .lock .lk-izq{display:flex !important;flex-direction:column;align-items:center;background:transparent !important;padding:0 0 8px !important;border:0 !important}
+  .msadm .lock .lk-foto,.msadm .lock .lk-nom,.msadm .lock .lk-rol{display:none !important}
+  .msadm .lock .lk-logo{width:86px !important;height:86px !important;margin:0 auto}
+  .msadm .lock .lk-der{padding:0 !important;background:transparent !important;text-align:center}
+  .msadm .lock .lk-bien{font-family:inherit !important;font-size:24px !important;font-weight:700 !important;letter-spacing:-.6px;color:var(--lg-head) !important}
+  .msadm .lock .lk-fecha,.msadm .lock .lk-sub,.msadm .lock .lk-frase,.msadm .lock .lk-slogan{color:var(--lg-ink2) !important}
+  .msadm .lock .lk-pie{background:transparent !important;color:var(--lg-ink2) !important;border-top:1px solid var(--lg-line) !important;border-radius:0 !important}
+  .msadm .lock #msadmPin{border-radius:14px !important;background:var(--lg-field) !important;border:1px solid var(--lg-edge) !important;color:var(--lg-ink) !important}
+  .msadm .lock .lk-dots i{border-color:var(--lg-ink2) !important}
+  .msadm .lock .lk-dots i.on{background:var(--lg-head) !important;border-color:var(--lg-head) !important}
+  .msadm .ms27-users{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 14px}
+  .msadm .ms27-users button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:999px;border:1px solid var(--lg-edge);
+    background:var(--lg-inner);color:var(--lg-ink);cursor:pointer;text-align:left;font-family:inherit;transition:background .2s,transform .15s}
+  .msadm .ms27-users button:hover{background:var(--lg-innerh)}
+  .msadm .ms27-users button.on{background:var(--lg-solid);border-color:var(--lg-head);box-shadow:0 8px 18px -10px var(--lg-shadow)}
+  .msadm .ms27-users b{display:block;font-size:14px;color:var(--lg-head)}
+  .msadm .ms27-users small{display:block;font-size:11.5px;color:var(--lg-ink2)}
+  .msadm .ms27-av{width:36px;height:36px;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;
+    color:#042D5A;background:linear-gradient(145deg,#E2C66F,#C8A84B);object-fit:cover;object-position:center top}
+  .msadm .ms27-lkhint{font-size:12.5px;color:var(--lg-ink2);margin:0 0 6px}
+
+  /* barra inferior del menú: tema y usuario */
+  .msadm .ms27-me{display:flex;align-items:center;gap:10px;padding:10px 6px 4px}
+  .msadm .ms27-me b{display:block;font-size:13.5px;color:var(--lg-head)}
+  .msadm .ms27-me small{display:block;font-size:11.5px;color:var(--lg-ink2)}
+  .msadm .ms27-me .btn{margin-left:auto;min-height:32px;padding:0 10px !important;font-size:12px}
+  .msadm .ms27-tema{display:inline-flex;padding:3px;border-radius:999px;background:var(--lg-track);margin:8px 6px 0}
+  .msadm .ms27-tema button{height:30px;padding:0 12px;border-radius:999px;border:0;background:transparent;color:var(--lg-ink2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+  .msadm .ms27-tema button[aria-pressed="true"]{background:var(--lg-solid);color:var(--lg-head);box-shadow:0 2px 6px rgba(4,45,90,.16)}
+
+  /* módulo 2027 */
+  .msadm .ms27-hoy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+  .msadm .ms27-hoy a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:56px;padding:12px 16px;border-radius:18px;background:var(--lg-inner);
+    border:1px solid var(--lg-edge);text-decoration:none;color:var(--lg-ink);font-size:13.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:background .2s,transform .15s}
+  .msadm .ms27-hoy a:hover{background:var(--lg-innerh)}
+  .msadm .ms27-hoy a:active{transform:scale(.99)}
+  .msadm .ms27-hoy a.alerta{background:var(--lg-badbg);border-color:var(--lg-badbd)}
+  .msadm .ms27-hoy a b{font-size:26px;font-weight:700;letter-spacing:-.8px;color:var(--lg-head);line-height:1;font-variant-numeric:tabular-nums}
+  .msadm .ms27-hoy a.alerta b{color:var(--lg-red)}
+  .msadm .ms27-ciclo{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;
+    color:var(--lg-gold);background:var(--lg-warnbg);border:1px solid var(--lg-warnbd)}
+  .msadm .ms27-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-radius:28px;padding:20px 24px;margin-bottom:20px;
+    background:linear-gradient(160deg,rgba(10,74,143,.9),rgba(4,45,90,.92));color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:0 18px 40px -20px var(--lg-shadow)}
+  .msadm .ms27-banner b{color:#F2D27A}
+  .msadm .ms27-banner .btn{background:rgba(255,255,255,.95) !important;color:#042D5A !important;border:none !important}
+  .msadm .ms27-meta{display:flex;flex-direction:column;gap:8px}
+  .msadm .ms27-meta .t{height:7px;border-radius:999px;background:var(--lg-track);overflow:hidden}
+  .msadm .ms27-meta .t>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34C759,#1E9E55)}
+
+  .msadm table tbody tr.ms27-actual td{background:var(--lg-warnbg) !important}
+  /* ajustes del menú y la entrada */
+  .msadm .side{display:flex !important;flex-direction:column}
+  .msadm .side .nav{flex:1 1 auto;overflow-y:auto;min-height:160px}
+  .msadm .side-foot{flex:none;padding:8px 4px 26px !important;margin:8px 0 0 !important}
+  .msadm .side-foot .foot-perfil,.msadm #msadmRolTag{display:none !important}
+  .msadm .side-foot .btn.ghost{display:flex !important;width:100%;justify-content:flex-start;min-height:30px !important;padding:0 8px !important;font-size:12.5px !important;font-weight:500 !important;border:0 !important;background:transparent !important}
+  .msadm .side-foot .btn.ghost:hover{background:var(--lg-inner) !important}
+  .msadm #msadmPresence{border-color:var(--lg-line) !important}
+  .msadm .lock .lk-izq::before,.msadm .lock .lk-izq::after{display:none !important}
+  .msadm .lock .lk-logo{width:86px !important;margin:0 auto 6px !important;filter:drop-shadow(0 8px 18px rgba(4,45,90,.25)) !important}
+  /* modo oscuro: islas blancas escritas en línea */
+  .msadm.ms27-dark [style*="background:#fff"],.msadm.ms27-dark [style*="background: #fff"],.msadm.ms27-dark [style*="background:#FFF"],
+  .msadm.ms27-dark [style*="background:#fafafa"],.msadm.ms27-dark [style*="background:#F8FAFC"],.msadm.ms27-dark [style*="background:#f8fafc"],
+  .msadm.ms27-dark [style*="background:#F6F4EE"],.msadm.ms27-dark [style*="background:#FBF3DD"],.msadm.ms27-dark [style*="background:#FFF1F2"],
+  .msadm.ms27-dark [style*="background:#F0FDF4"],.msadm.ms27-dark [style*="background:#EFF6FF"],.msadm.ms27-dark [style*="background:#fff7ed"]{background:var(--lg-inner) !important}
+  .msadm.ms27-dark [style*="color:#042D5A"],.msadm.ms27-dark [style*="color:#0F1E33"],.msadm.ms27-dark [style*="color:var(--navy)"]{color:var(--lg-head) !important}
+  .msadm.ms27-dark [style*="color:#5B6B80"],.msadm.ms27-dark [style*="color:#64748b"],.msadm.ms27-dark [style*="color:#6b7280"]{color:var(--lg-ink2) !important}
+  .msadm.ms27-dark .card *,.msadm.ms27-dark .kpi *{border-color:var(--lg-line)}
+  .msadm.ms27-dark h1,.msadm.ms27-dark h2,.msadm.ms27-dark h3,.msadm.ms27-dark h4,.msadm.ms27-dark b,.msadm.ms27-dark strong{color:var(--lg-head)}
+  .msadm.ms27-dark .tsub,.msadm.ms27-dark small{color:var(--lg-ink2)}
+
+  @media(max-width:900px){
+    .msadm .app{flex-direction:column;padding:14px}
+    .msadm .side{width:100% !important;height:auto !important;position:relative !important;top:0 !important}
+    .msadm .ms27-hoy{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:560px){.msadm .ms27-hoy{grid-template-columns:minmax(0,1fr)}.msadm .hval{font-size:30px !important}}
+  @media (prefers-reduced-motion:reduce){.msadm *{animation:none !important;transition:none !important}}
+</style>
 </div><!-- /msadm -->
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
-console.log("MedStudents Panel 2027.2 cargado");
+console.log("MedStudents Panel 2027.3 cargado");
 /* Badge de versión visible en pantalla */
 setTimeout(function(){
   try{
@@ -495,7 +672,7 @@ setTimeout(function(){
     if(foot&&!document.getElementById('msadmVersion')){
       var b=document.createElement('div');
       b.id='msadmVersion';
-      b.textContent='2027.2';
+      b.textContent='2027.3';
       b.style.cssText='position:absolute;bottom:6px;left:8px;background:#C8A84B;color:#042D5A;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;letter-spacing:.5px;z-index:5';
       var side=document.querySelector('.msadm .side');
       if(side){side.style.position='relative';side.appendChild(b);}
@@ -503,7 +680,7 @@ setTimeout(function(){
   }catch(e){}
 },400);
 /* ================= MedStudents Admin · Dr. Abdías Martínez ================= */
-const APP_VER='2027.2', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
+const APP_VER='2027.3', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
 const DB_KEY='medstudents_admin_2027';
 const DB_KEY_2026='medstudents_admin_v1';
 /* migraciones de un solo uso del 2026: en el 2027 NO deben correr */
@@ -579,10 +756,10 @@ function pinTry(v){
   if(!/^\d{0,4}$/.test(v)){const i=document.getElementById('msadmPin');if(i)i.value=v.replace(/\D/g,'').slice(0,4);return;}
   const _d=document.querySelectorAll('#msadmDots i');for(let k=0;k<_d.length;k++)_d[k].className=k<v.length?'on':'';
   if(v.length<4)return;
-  const objetivo=(db.cfg&&db.cfg.pinHash)||PIN_DEF;
+  const objetivo=ms27PinObjetivo();
   const i=document.getElementById('msadmPin'),e=document.getElementById('msadmPinErr'),c=document.getElementById('msadmLockCaja');
   if(pinHash(v)===objetivo){
-    pinGuardar();
+    pinGuardar();try{ms27Entrar();}catch(e){}
     document.getElementById('msadmLock').classList.add('oculto');
     if(e)e.textContent='';if(i)i.value='';
     for(let k=0;k<_d.length;k++)_d[k].className='';
@@ -1026,7 +1203,7 @@ function vAlumnos(){
   return topbar('Alumnos','Padrón único · cada alumno se registra una sola vez y se inscribe a los cursos que necesite',
     '<input class="search" placeholder="Buscar por nombre, email o teléfono…" value="'+esc(q.alumnos)+'" data-focus="alumnos" oninput="MSADM.setQ(\'alumnos\',this.value)">'+
     '<button class="btn" onclick="MSADM.mListaPDF()">📄 Lista PDF</button>'+
-    '<button class="btn" title="Trae ahora mismo las respuestas nuevas del Google Forms" onclick="MSADM.sincronizarYa()">🔄 Sincronizar Forms</button>'+'<button class="btn" title="Detecta alumnos con el mismo correo o WhatsApp y los une" onclick="MSADM.mDuplicados()">🧹 Duplicados</button>'+'<button class="btn" title="Pega una lista de nombres y genera su estado de cuenta" onclick="MSADM.mEstadoGrupal()">📑 Estado grupal</button>'+'<button class="btn" style="background:#1E9E6A;color:#fff;border:none" onclick="MSADM.accesosRapidos()">✅ Accesos rápidos</button>'+'<button class="btn" onclick="MSADM.expXLSX()">📊 Excel</button>'+
+    '<button class="btn" title="Trae ahora mismo las inscripciones nuevas del CRM de Odoo" onclick="MSADM.ms27SyncOdoo()">🔄 Sincronizar Odoo</button>'+'<button class="btn" title="Detecta alumnos con el mismo correo o WhatsApp y los une" onclick="MSADM.mDuplicados()">🧹 Duplicados</button>'+'<button class="btn" title="Pega una lista de nombres y genera su estado de cuenta" onclick="MSADM.mEstadoGrupal()">📑 Estado grupal</button>'+'<button class="btn" style="background:#1E9E6A;color:#fff;border:none" onclick="MSADM.accesosRapidos()">✅ Accesos rápidos</button>'+'<button class="btn" onclick="MSADM.expXLSX()">📊 Excel</button>'+
     '<button class="btn navy" onclick="MSADM.mInsc()">+ Inscripción</button><button class="btn pri" onclick="MSADM.mAlumno()">+ Nuevo alumno</button>')+
   card('Alumnos ('+list.length+')','',body);
 }
@@ -2449,6 +2626,7 @@ let sbPushT2=null;
 /* ---- Identificación de usuario ---- */
 async function sbLoadUser(){
   try{const u=localStorage.getItem('msadm_user');if(u&&u.trim())currentUser=u.trim();}catch(e){}
+  if(!currentUser){try{const y=ms27Yo();if(y){currentUser=y.nombre;localStorage.setItem('msadm_user',currentUser);}}catch(e){}}
   if(!currentUser){
     const n=prompt(
       '👋 ¡Bienvenido al panel MedStudents!\n\n'+
@@ -5428,6 +5606,7 @@ Object.assign(window.MSADM,{corteAyaxPDF,corteAyaxMenu});
    MODO ASISTENTE: oculta Finanzas/Egresos/Corte y Reparto (protección de UI)
    ====================================================================== */
 function rolActual(){
+  if(window.__ms27Rol)return window.__ms27Rol();
   if(!(db.cfg&&db.cfg.adminPin))return 'admin'; /* sin PIN configurado, todo abierto */
   /* Por defecto ADMIN. El modo asistente se activa a propósito en el equipo del capturista. */
   return localStorage.getItem('msadm27_rol')==='asis'?'asis':'admin';
@@ -5438,6 +5617,7 @@ function aplicarRol(){
   const tag=document.getElementById('msadmRolTag');
   if(tag)tag.textContent=asis?'👤 Asistente':'👤 Admin';
   document.body.classList.toggle('msadmAsis',asis);
+  try{ms27RolMenu();}catch(e){}
 }
 function cambiarRol(){
   if(!(db.cfg&&db.cfg.adminPin)){toast('Primero define un PIN de administrador en ⚙ Respaldo.','err');return;}
@@ -6861,7 +7041,7 @@ function ms27Semestres(){
   const mx=Math.max(1,...filas.map(x=>x.alumnos||0));
   const mats=MATS_ORDEN.map(m=>m.slice(0,4));
   const tabla='<div class="tbl-wrap"><table><thead><tr><th>Semestre</th><th class="num">Alumnos</th>'+mats.map(m=>'<th class="num">'+m.charAt(0)+m.slice(1).toLowerCase()+'.</th>').join('')+'<th class="num">Intensivos</th><th class="num">Cobrado</th><th style="width:30%"></th></tr></thead><tbody>'+
-    filas.map(x=>'<tr'+(x.actual?' style="background:#FBF3DD"':'')+'><td><b>'+esc(x.sem)+'</b><div class="tsub">'+esc(x.label||'')+'</div></td>'+
+    filas.map(x=>'<tr'+(x.actual?' class="ms27-actual"':'')+'><td><b>'+esc(x.sem)+'</b><div class="tsub">'+esc(x.label||'')+'</div></td>'+
       '<td class="num"><b>'+(x.alumnos||0)+'</b></td>'+
       MATS_ORDEN.map(m=>'<td class="num">'+(x.porMat?(x.porMat[m]||0):'—')+'</td>').join('')+
       '<td class="num">'+(x.intensivos!=null?x.intensivos:'—')+'</td><td class="num">'+money(x.ingresos||0)+'</td>'+
@@ -6881,7 +7061,7 @@ function ms27Semestres(){
   const tiene26B=hist.some(x=>x.sem==='2026B');
   return card('Semestres · cómo vamos',
     (tiene26B?'':'<button class="btn sm pri" onclick="MSADM.ms27TraerEstadisticas()">Traer números del 2026B</button> ')+'<button class="btn sm" onclick="MSADM.ms27EditarSemestre()">Editar semestres</button>',
-    ritmo+tabla+'<div class="tsub" style="padding:10px 18px;white-space:normal">Solo se guardan totales por semestre; ningún nombre ni contacto de semestres pasados.</div>');
+    ms27MetaHtml(act)+ritmo+tabla+'<div class="tsub" style="padding:10px 18px;white-space:normal">Solo se guardan totales por semestre; ningún nombre ni contacto de semestres pasados.</div>');
 }
 
 /* ---------- Tarjeta "Hoy" ---------- */
@@ -6920,6 +7100,8 @@ function ms27Config(){
     f('formsDesde','Tomar inscripciones de Odoo creadas desde',c.formsDesde,'','date')+
     f('odooFiltro','Nombre de la oportunidad contiene',c.odooFiltro,'Inscripción')+
     f('semIni','Inicio de clases',c.semIni||'2027-01-11','','date')+
+    f('meta27','Meta de ingresos del semestre (MXN)',c.meta27||'','ej. 900000','number')+
+    '<div class="fld full"><button type="button" class="btn" onclick="MSADM.ms27Usuarios()">👥 Usuarios y PIN de cada quien</button></div>'+
     '<div class="tsub" style="margin:10px 0 4px;font-weight:700">Precios 2027 (fichas nuevas)</div>'+
     MATS_ORDEN.map((m,ix)=>f('pr'+ix,m.charAt(0)+m.slice(1).toLowerCase()+' semestral',PRECIO_MAT[m],'','number')).join('')+
     COMBOS.map(cb=>f('pc'+cb.id,'Combo '+cb.mats.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(' + '),cb.precio,'','number')).join('')+
@@ -6932,6 +7114,7 @@ function ms27Config(){
     db.cfg.formsDesde=g('formsDesde')||db.cfg.formsDesde;
     db.cfg.odooFiltro=g('odooFiltro');
     db.cfg.semIni=g('semIni')||db.cfg.semIni;
+    db.cfg.meta27=+g('meta27')||0;
     const pr={};MATS_ORDEN.forEach((m,ix)=>{const v=+g('pr'+ix);if(v>0)pr[m]=v;});COMBOS.forEach(cb=>{const v=+g('pc'+cb.id);if(v>0)pr[cb.id]=v;});
     db.cfg.precios27=pr;ms27Precios();
     db.cursos.forEach(cu=>{if(!cursoEsIntensivo(cu)&&!cursoEsEspecial(cu)&&pr[cu.materia]&&/2027/.test(cu.nombre||''))cu.precio=pr[cu.materia];});
@@ -6951,6 +7134,137 @@ function ms27Shell(){
   }catch(e){}
 }
 setTimeout(ms27Shell,300);
+
+
+/* ======================================================================
+   LIQUID GLASS (prototipo "Panel MedStudents v2")
+   · Entrar eligiendo usuario + PIN (propio o el del equipo)
+   · Asistente: no ve Dashboard, Respaldo/bitácora, Finanzas ni Ciclo 2027
+   · Modo claro / oscuro, fondo con luces, meta del semestre
+   ====================================================================== */
+const MS27_USU_DEF=[
+  {nombre:'Abdi',rol:'Administrador',activo:true,foto:1},
+  {nombre:'Keren Saldaña',rol:'Asistente',activo:true},
+  {nombre:'Santy',rol:'Asistente',activo:true},
+  {nombre:'Annya',rol:'Asistente',activo:true}];
+const MS27_FOTO='https://www.medstudents.page/web/image/86985-c2baba5c/C83DEFFF-D3AE-47A1-BEED-D33E465EE69D.webp';
+function ms27Usu(){db.cfg=db.cfg||{};if(!Array.isArray(db.cfg.usuarios27)||!db.cfg.usuarios27.length)db.cfg.usuarios27=MS27_USU_DEF.map(u=>Object.assign({},u));return db.cfg.usuarios27;}
+function ms27Ini(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x.charAt(0).toUpperCase()).join('');}
+function ms27Av(u){return u&&u.foto?'<img class="ms27-av" src="'+MS27_FOTO+'" alt="">':'<span class="ms27-av">'+esc(ms27Ini(u&&u.nombre))+'</span>';}
+function ms27Yo(){
+  const us=ms27Usu().filter(u=>u.activo!==false);
+  let n='';try{n=localStorage.getItem('msadm27_yo')||'';}catch(e){}
+  return us.find(u=>u.nombre===n)||us.find(u=>u.rol==='Administrador')||us[0]||null;
+}
+function ms27Rol(){const y=ms27Yo();return y&&y.rol==='Asistente'?'asis':'admin';}
+window.__ms27Rol=ms27Rol;
+function ms27PinObjetivo(){const y=ms27Yo();return (y&&y.pin)||(db.cfg&&db.cfg.pinHash)||PIN_DEF;}
+
+/* pantalla de entrada: tarjetas de usuario sobre el PIN */
+function ms27LockUsuarios(){
+  const der=document.querySelector('#msadmLock .lk-der');if(!der)return;
+  let box=document.getElementById('ms27Users');
+  if(!box){
+    box=document.createElement('div');box.id='ms27Users';
+    const sub=der.querySelector('.lk-sub');(sub||der.firstChild).insertAdjacentElement('afterend',box);
+    const b=der.querySelector('.lk-bien');if(b)b.textContent='Panel MedStudents';
+    if(sub)sub.textContent='Elige tu usuario para entrar';
+  }
+  const yo=ms27Yo();
+  box.innerHTML='<div class="ms27-users">'+ms27Usu().filter(u=>u.activo!==false).map(u=>
+    '<button type="button" class="'+(yo&&yo.nombre===u.nombre?'on':'')+'" data-u="'+esc(u.nombre)+'">'+ms27Av(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(u.rol)+'</small></span></button>').join('')+'</div>'+
+    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':'Escribe el PIN del equipo')+'</div>';
+  box.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{
+    try{localStorage.setItem('msadm27_yo',b.dataset.u);}catch(e){}
+    ms27LockUsuarios();const i=document.getElementById('msadmPin');if(i){i.value='';i.focus();}
+    document.querySelectorAll('#msadmDots i').forEach(x=>x.className='');
+    const e=document.getElementById('msadmPinErr');if(e)e.textContent='';
+  });
+}
+/* al entrar: identidad, rol y vista permitida */
+function ms27Entrar(){
+  const y=ms27Yo();if(!y)return;
+  try{currentUser=y.nombre;localStorage.setItem('msadm_user',y.nombre);}catch(e){}
+  try{if(sbPresCh)sbPresCh.track({user:currentUser,view:view,t:Date.now(),online:true}).catch(()=>{});}catch(e){}
+  try{aplicarRol();}catch(e){}
+  ms27Pie();
+  if(ms27Rol()==='asis'&&['dash','ajustes','fin','egresos','conciliacion'].includes(view))go('alumnos');
+}
+function ms27Salir(){try{bloquear();}catch(e){}ms27LockUsuarios();}
+
+/* pie del menú: quién soy, tema y salir */
+function ms27Tema(t){
+  try{if(t)localStorage.setItem('msadm27_tema',t);}catch(e){}
+  let v='';try{v=localStorage.getItem('msadm27_tema')||'';}catch(e){}
+  if(!v){try{v=window.matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro';}catch(e){v='claro';}}
+  const root=document.querySelector('.msadm');if(root)root.classList.toggle('ms27-dark',v==='oscuro');
+  document.querySelectorAll('.ms27-tema button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===v?'true':'false'));
+}
+function ms27Pie(){
+  const foot=document.querySelector('.msadm .side-foot');if(!foot)return;
+  let d=document.getElementById('ms27Me');
+  if(!d){d=document.createElement('div');d.id='ms27Me';foot.insertBefore(d,foot.firstChild);}
+  const y=ms27Yo();
+  d.innerHTML='<div class="ms27-me">'+ms27Av(y)+'<span><b>'+esc(y?y.nombre:'')+'</b><small>'+esc(y?y.rol:'')+'</small></span>'+
+    '<button type="button" class="btn" onclick="MSADM.ms27Salir()">Salir</button></div>'+
+    '<div class="ms27-tema" role="group" aria-label="Tema"><button type="button" data-t="claro" onclick="MSADM.ms27Tema(\'claro\')">☀ Claro</button><button type="button" data-t="oscuro" onclick="MSADM.ms27Tema(\'oscuro\')">☾ Oscuro</button></div>';
+  ms27Tema();
+}
+/* asistente: también oculta Dashboard, Respaldo y Ciclo 2027 */
+function ms27RolMenu(){
+  const asis=ms27Rol()==='asis';
+  document.querySelectorAll('.msadm .side button[data-v="dash"],.msadm .side button[data-v="ajustes"],#ms27NavCfg').forEach(b=>{b.style.display=asis?'none':'';});
+}
+
+/* gestión de usuarios (Ciclo 2027 › Usuarios) */
+function ms27Usuarios(){
+  if(ms27Rol()==='asis'){toast('Solo el administrador gestiona usuarios.','err');return;}
+  const us=ms27Usu();
+  openModal('Usuarios del panel',
+    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:10px">Cada quien entra eligiendo su nombre. Si no tiene PIN propio, usa el PIN del equipo. Al desactivar a alguien pierde el acceso, pero su nombre se conserva en la bitácora. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.</div>'+
+    us.map((u,ix)=>'<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:18px;border:1px solid var(--lg-edge);background:var(--lg-inner)">'+
+      ms27Av(u)+'<div style="flex:1;min-width:140px"><b>'+esc(u.nombre)+'</b><div class="tsub">'+esc(u.rol)+(u.pin?' · PIN propio':' · PIN del equipo')+(u.activo===false?' · desactivado':'')+'</div></div>'+
+      '<button type="button" class="btn sm" onclick="MSADM.ms27UsuPin('+ix+')">'+(u.pin?'Quitar PIN propio':'Poner PIN propio')+'</button>'+
+      (u.rol==='Administrador'?'':'<button type="button" class="btn sm" onclick="MSADM.ms27UsuActivo('+ix+')">'+(u.activo===false?'Activar':'Desactivar')+'</button>')+'</div>').join('')+
+    '<div class="fld full" style="margin-top:12px"><label>Nuevo usuario (rol asistente)</label><input name="nuevo" placeholder="Nombre"></div>',
+  fd=>{
+    const n=String(fd.get('nuevo')||'').trim();
+    if(n){if(us.some(u=>u.nombre.toLowerCase()===n.toLowerCase())){toast('Ya existe ese usuario.','err');return;}us.push({nombre:n,rol:'Asistente',activo:true});logA('Agregó al usuario '+n);}
+    save();closeModal();ms27LockUsuarios();toast(n?'Usuario agregado ✓':'Listo ✓');
+  },'Guardar');
+}
+function ms27UsuPin(ix){
+  const u=ms27Usu()[ix];if(!u)return;
+  if(u.pin){delete u.pin;logA('Quitó el PIN propio de '+u.nombre);}
+  else{const p=prompt('PIN propio de '+u.nombre+' (4 dígitos):');if(p===null)return;if(!/^\d{4}$/.test(p)){toast('El PIN debe ser de 4 dígitos.','err');return;}u.pin=pinHash(p);logA('Puso PIN propio a '+u.nombre);}
+  save();closeModal();ms27Usuarios();
+}
+function ms27UsuActivo(ix){
+  const u=ms27Usu()[ix];if(!u||u.rol==='Administrador')return;
+  u.activo=u.activo===false;logA((u.activo?'Activó':'Desactivó')+' a '+u.nombre);save();closeModal();ms27Usuarios();
+}
+
+/* meta del semestre (Configuración del ciclo) */
+function ms27MetaHtml(act){
+  const m=+(db.cfg&&db.cfg.meta27)||0;if(!m)return '';
+  const pct=Math.min(100,Math.round((act.ingresos||0)/m*100));
+  return '<div class="ms27-meta" style="padding:4px 0 14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="tsub">Meta del semestre</span><b>'+pct+'% de '+money(m)+'</b></div><div class="t"><i style="width:'+pct+'%"></i></div></div>';
+}
+
+/* fondo con luces + brillo que sigue al cursor */
+function ms27Glass(){
+  const root=document.querySelector('.msadm');if(!root)return;
+  if(!root.querySelector('.ms27-blobs')){const b=document.createElement('div');b.className='ms27-blobs';b.innerHTML='<i></i><i></i><i></i><i></i>';root.insertBefore(b,root.firstChild);}
+  let raf=0;
+  root.addEventListener('pointermove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;root.style.setProperty('--mx',e.clientX+'px');root.style.setProperty('--my',e.clientY+'px');});},{passive:true});
+  const nav=document.getElementById('msadmNav'),main=document.getElementById('msadmMain');
+  if(nav&&main)nav.addEventListener('click',()=>{main.classList.remove('ms27-anim');void main.offsetWidth;main.classList.add('ms27-anim');setTimeout(()=>main.classList.remove('ms27-anim'),600);});
+  ms27Tema();ms27LockUsuarios();ms27Pie();
+  if(pinOK())ms27Entrar();
+}
+setTimeout(ms27Glass,250);
+setInterval(()=>{try{ms27RolMenu();}catch(e){}},1500);
+Object.assign(window.MSADM,{ms27Salir,ms27Tema,ms27Usuarios,ms27UsuPin,ms27UsuActivo});
 
 /* ---------- Aviso de versión nueva (GitHub Pages tarda en publicar) ---------- */
 function ms27ChecarVersion(){
