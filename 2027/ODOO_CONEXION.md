@@ -20,25 +20,23 @@ Corre `sql/2027_setup.sql` completo (SQL Editor › New query › Run). Crea, en
 5. Tu URL queda así (cámbiale el token):
    `https://rxmwygxlrepqnhrpcqlk.supabase.co/functions/v1/odoo-inscripcion?token=TU_TOKEN`
 
-## 3 · Odoo: regla de automatización con webhook
-Modo desarrollador activo. **Ajustes › Técnico › Automatización › Reglas de automatización › Nuevo**:
+## 3 · Odoo: regla de automatización con webhook  ✅ ya creada (13-dic-2026)
+**Ajustes › Técnico › Automatización › Reglas de automatización › "Inscripción · enviar al panel 2027"**:
 
 | Campo | Valor |
 |---|---|
-| Nombre | `Inscripción · enviar al panel 2027` |
 | Modelo | **Lead/Oportunidad** |
-| Activador | **Al crear y editar** (On create and edit) |
+| Activador | **Al crear y actualizar** |
 | Aplicar en | *Oportunidad* contiene `Inscripción` |
+| Al actualizar | *Oportunidad*, *Etapa*, *Activo* |
+| Acción | **Enviar notificación webhook** "Enviar inscripción al panel 2027" |
+| Campos | Oportunidad, Nombre del contacto, Correo electrónico, Teléfono, Nombre de la compañía, Etapa, Notas, Activo, Creado el |
 
-En **Acciones a realizar › Agregar una acción**: tipo **Enviar notificación webhook**
-(Send Webhook Notification).
-- **URL**: la del paso 2.5.
-- **Campos** (exactamente estos): *Oportunidad*, *Nombre del contacto*, *Correo electrónico*,
-  *Teléfono*, *Nombre de la empresa*, *Etapa*, *Notas internas / Descripción*, *Activo*,
-  *Fecha de creación*, *Cliente*.
+**Lo único que falta ahí:** abre la acción "Enviar inscripción al panel 2027" y en **URL** pega tu token
+al final, después de `?token=` (el mismo valor del secreto del paso 2.3).
 
-Guarda. Así cada inscripción nueva, y cada cambio (por ejemplo, de **Pendiente** a **Inscrito**),
-llega al panel en segundos.
+Odoo manda la etapa como número; la función lo traduce (5 = Pendiente, 6 = Inscrito). Si algún día
+creas otra etapa, agrégala en `ETAPAS` dentro de `index.ts`.
 
 > Las inscripciones que ya existían antes de crear la regla no se mandan solas. Para enviarlas,
 > ábrelas en el CRM y guarda cualquier cambio menor (por ejemplo, una etiqueta). Con eso se disparan.
