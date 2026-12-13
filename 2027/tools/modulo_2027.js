@@ -34,15 +34,24 @@ function ms27Prep(){
     ms27Precios();
     (db.cursos||[]).forEach(cu=>{if(!cursoEsIntensivo(cu)&&!cursoEsEspecial(cu)&&/2027/.test(cu.nombre||'')&&db.cfg.precios27[cu.materia])cu.precio=db.cfg.precios27[cu.materia];});
   }
+  /* combos: $6,000 hasta el 25-dic-2026 y $6,500 desde el 26 (indicado por el Dr. Abdi) */
+  if((db.cfg.precios27v||0)<2){
+    db.cfg.precios27v=2;
+    db.cfg.precios27=Object.assign({},db.cfg.precios27||{},{AH:6000,EB:6000});
+    db.cfg.combosDespues={AH:6500,EB:6500};
+  }
   ms27Precios();
   const h=ms27Hist().find(x=>x.sem==='2026B')||MS27_2026A;
   SEM_ANT={label:'Sem. '+h.sem+' ('+h.label+')',ingresos:{},alumnos:{['Alumnos '+h.sem]:h.alumnos},total:h.ingresos,fuente:h.fuente};
 }
+/* fecha de hoy en la hora local (no UTC) */
+function ms27HoyLocal(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 /* precios del ciclo desde la configuración (se sincroniza entre usuarios) */
 function ms27Precios(){
   const pr=(db.cfg&&db.cfg.precios27)||null;if(!pr)return;
   MATS_ORDEN.forEach(m=>{if(+pr[m]>0)PRECIO_MAT[m]=+pr[m];});
-  COMBOS.forEach(cb=>{if(+pr[cb.id]>0)cb.precio=+pr[cb.id];});
+  const ph=db.cfg.preciosHasta,cd=db.cfg.combosDespues||{},vencio=!!(ph&&ms27HoyLocal()>ph);
+  COMBOS.forEach(cb=>{const v=vencio&&+cd[cb.id]>0?+cd[cb.id]:+pr[cb.id];if(v>0)cb.precio=v;});
 }
 function ms27Hist(){db.cfg=db.cfg||{};if(!Array.isArray(db.cfg.hist))db.cfg.hist=[Object.assign({},MS27_2026A)];return db.cfg.hist;}
 function ms27FechaFila(r){
@@ -219,7 +228,7 @@ function ms27Bienvenida(){
   if(!sbCfg())falta.push('conectar Supabase (Respaldo)');
   else if(!(window._odooFilas||[]).length)falta.push('activar el webhook de Odoo (ODOO_CONEXION.md)');
   if(!ms27Hist().some(x=>x.sem==='2026B'))falta.push('traer los números del 2026B');
-  const ph=(db.cfg||{}).preciosHasta;if(ph&&hoy()>ph)falta.push('actualizar los precios (vencieron el '+ph.split('-').reverse().join('/')+')');
+  const ph=(db.cfg||{}).preciosHasta;if(ph&&ms27HoyLocal()>ph)falta.push('revisar los precios por materia (la preventa terminó el '+ph.split('-').reverse().join('/')+')');
   if(!falta.length)return '';
   return '<div class="ms27-banner"><div><span class="ms27-ciclo">CICLO '+esc(SEM_TXT)+'</span><div style="margin-top:8px;font-size:14px">Para arrancar falta: <b>'+falta.map(esc).join(' · ')+'</b></div></div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="MSADM.ms27Config()">Configurar ciclo 2027</button></div></div>';
@@ -239,7 +248,7 @@ function ms27Config(){
     '<div class="tsub" style="margin:10px 0 4px;font-weight:700">Precios 2027 (fichas nuevas)</div>'+
     f('preciosHasta','Estos precios valen hasta',c.preciosHasta||'','','date')+
     MATS_ORDEN.map((m,ix)=>f('pr'+ix,m.charAt(0)+m.slice(1).toLowerCase()+' semestral',PRECIO_MAT[m],'','number')).join('')+
-    COMBOS.map(cb=>f('pc'+cb.id,'Combo '+cb.mats.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(' + '),cb.precio,'','number')).join('')+
+    COMBOS.map(cb=>{const nm='Combo '+cb.mats.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(' + ');const pr0=(c.precios27||{})[cb.id]||cb.precio;return f('pc'+cb.id,nm+' (hasta esa fecha)',pr0,'','number')+f('pd'+cb.id,nm+' (desde el día siguiente)',(c.combosDespues||{})[cb.id]||'','vacío = no cambia','number');}).join('')+
     f('pANA','Plataforma · Anatomía',p['ANATOMÍA'],'https://www.medstudents.page/slides/…')+
     f('pHIS','Plataforma · Histología',p['HISTOLOGÍA'],'https://www.medstudents.page/slides/…')+
     f('pEMB','Plataforma · Embriología',p['EMBRIOLOGÍA'],'https://www.medstudents.page/slides/…')+
@@ -252,6 +261,7 @@ function ms27Config(){
     db.cfg.meta27=+g('meta27')||0;
     db.cfg.preciosHasta=g('preciosHasta');
     const pr={};MATS_ORDEN.forEach((m,ix)=>{const v=+g('pr'+ix);if(v>0)pr[m]=v;});COMBOS.forEach(cb=>{const v=+g('pc'+cb.id);if(v>0)pr[cb.id]=v;});
+    const cd={};COMBOS.forEach(cb=>{const v=+g('pd'+cb.id);if(v>0)cd[cb.id]=v;});db.cfg.combosDespues=cd;
     db.cfg.precios27=pr;ms27Precios();
     db.cursos.forEach(cu=>{if(!cursoEsIntensivo(cu)&&!cursoEsEspecial(cu)&&pr[cu.materia]&&/2027/.test(cu.nombre||''))cu.precio=pr[cu.materia];});
     db.cfg.plat27={'ANATOMÍA':g('pANA'),'HISTOLOGÍA':g('pHIS'),'EMBRIOLOGÍA':g('pEMB'),'BIOQUÍMICA':g('pBIO')};
