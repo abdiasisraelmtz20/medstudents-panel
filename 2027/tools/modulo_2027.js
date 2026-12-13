@@ -298,7 +298,7 @@ function ms27LockUsuarios(){
   const yo=ms27Yo();
   box.innerHTML='<div class="ms27-users">'+ms27Usu().filter(u=>u.activo!==false).map(u=>
     '<button type="button" class="'+(yo&&yo.nombre===u.nombre?'on':'')+'" data-u="'+esc(u.nombre)+'">'+ms27Av(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(u.rol)+'</small></span></button>').join('')+'</div>'+
-    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':'Escribe el PIN del equipo')+'</div>';
+    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':'Primera vez: escribe el PIN del equipo y luego crearás el tuyo')+'</div>';
   box.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{
     try{localStorage.setItem('msadm27_yo',b.dataset.u);}catch(e){}
     ms27LockUsuarios();const i=document.getElementById('msadmPin');if(i){i.value='';i.focus();}
@@ -314,6 +314,24 @@ function ms27Entrar(){
   try{aplicarRol();}catch(e){}
   ms27Pie();
   if(ms27Rol()==='asis'&&['dash','ajustes','fin','egresos','conciliacion'].includes(view))go('alumnos');
+  if(!y.pin)setTimeout(()=>{try{ms27MiPin(true);}catch(e){}},700);
+}
+/* cada usuario elige su PIN (se sincroniza con la nube junto con la configuración) */
+function ms27MiPin(primera){
+  const y=ms27Yo();if(!y)return;
+  const inp=(n,l)=>'<div class="fld full"><label>'+l+'</label><input name="'+n+'" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="····"></div>';
+  openModal(primera?'Hola, '+y.nombre+' · crea tu PIN':'Cambiar mi PIN',
+    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:6px">'+(primera?'Es la primera vez que entras con tu usuario. Elige un PIN de 4 dígitos que solo tú sepas; desde ahora entrarás con él.':'Escribe tu nuevo PIN de 4 dígitos.')+' Evita 1234, 0000 o el año.</div>'+
+    inp('p1','Nuevo PIN')+inp('p2','Repítelo'),
+  fd=>{
+    const a=String(fd.get('p1')||'').trim(),b=String(fd.get('p2')||'').trim();
+    if(!/^\d{4}$/.test(a)){toast('El PIN debe ser de 4 dígitos.','err');return;}
+    if(a!==b){toast('Los dos PIN no coinciden.','err');return;}
+    if(/^(\d)\1{3}$/.test(a)||['1234','4321','2026','2027'].includes(a)){toast('Ese PIN es muy fácil de adivinar. Elige otro.','err');return;}
+    const u=ms27Usu().find(x=>x.nombre===y.nombre);if(!u)return;
+    u.pin=pinHash(a);logA(u.nombre+' '+(primera?'creó':'cambió')+' su PIN');
+    save();closeModal();ms27LockUsuarios();toast('Listo, '+u.nombre+': tu PIN quedó guardado ✓');
+  },'Guardar mi PIN');
 }
 function ms27Salir(){try{bloquear();}catch(e){}ms27LockUsuarios();}
 
@@ -331,7 +349,7 @@ function ms27Pie(){
   if(!d){d=document.createElement('div');d.id='ms27Me';foot.insertBefore(d,foot.firstChild);}
   const y=ms27Yo();
   d.innerHTML='<div class="ms27-me">'+ms27Av(y)+'<span><b>'+esc(y?y.nombre:'')+'</b><small>'+esc(y?y.rol:'')+'</small></span>'+
-    '<button type="button" class="btn" onclick="MSADM.ms27Salir()">Salir</button></div>'+
+    '<button type="button" class="btn" onclick="MSADM.ms27MiPin()">Mi PIN</button><button type="button" class="btn" onclick="MSADM.ms27Salir()">Salir</button></div>'+
     '<div class="ms27-tema" role="group" aria-label="Tema"><button type="button" data-t="claro" onclick="MSADM.ms27Tema(\'claro\')">☀ Claro</button><button type="button" data-t="oscuro" onclick="MSADM.ms27Tema(\'oscuro\')">☾ Oscuro</button></div>';
   ms27Tema();
 }
@@ -346,7 +364,7 @@ function ms27Usuarios(){
   if(ms27Rol()==='asis'){toast('Solo el administrador gestiona usuarios.','err');return;}
   const us=ms27Usu();
   openModal('Usuarios del panel',
-    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:10px">Cada quien entra eligiendo su nombre. Si no tiene PIN propio, usa el PIN del equipo. Al desactivar a alguien pierde el acceso, pero su nombre se conserva en la bitácora. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.</div>'+
+    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:10px">Cada quien entra eligiendo su nombre y crea su propio PIN la primera vez (entra con el PIN del equipo). Si alguien lo olvida, pulsa «Quitar PIN propio» y lo vuelve a crear al entrar. Al desactivar a alguien pierde el acceso, pero su nombre se conserva en la bitácora. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.</div>'+
     us.map((u,ix)=>'<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:18px;border:1px solid var(--lg-edge);background:var(--lg-inner)">'+
       ms27Av(u)+'<div style="flex:1;min-width:140px"><b>'+esc(u.nombre)+'</b><div class="tsub">'+esc(u.rol)+(u.pin?' · PIN propio':' · PIN del equipo')+(u.activo===false?' · desactivado':'')+'</div></div>'+
       '<button type="button" class="btn sm" onclick="MSADM.ms27UsuPin('+ix+')">'+(u.pin?'Quitar PIN propio':'Poner PIN propio')+'</button>'+
@@ -389,7 +407,7 @@ function ms27Glass(){
 }
 setTimeout(ms27Glass,250);
 setInterval(()=>{try{ms27RolMenu();}catch(e){}},1500);
-Object.assign(window.MSADM,{ms27Salir,ms27Tema,ms27Usuarios,ms27UsuPin,ms27UsuActivo});
+Object.assign(window.MSADM,{ms27MiPin,ms27Salir,ms27Tema,ms27Usuarios,ms27UsuPin,ms27UsuActivo});
 
 /* ---------- Aviso de versión nueva (GitHub Pages tarda en publicar) ---------- */
 function ms27ChecarVersion(){
