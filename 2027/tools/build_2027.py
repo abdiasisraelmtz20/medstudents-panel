@@ -15,7 +15,7 @@ import pathlib, re, sys
 
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 html = src.read_text(encoding='utf-8')
-APP_VER = '2027.2'
+APP_VER = '2027.3'
 
 
 def rep(old, new, count=1):
@@ -180,8 +180,30 @@ rep("""  return topbar('Dashboard','Resumen general del negocio · '+new Date().
 
 # ---------------------------------------------------------------- CSS + módulo 2027
 css = pathlib.Path(__file__).with_name('skin_2027.css').read_text(encoding='utf-8')
-i = html.index('</style>')
-html = html[:i] + css + '\n' + html[i:]
+# la piel va al final para ganarle a los 9 bloques de estilo del v94
+rep('</div><!-- /msadm -->', '<style id="ms27Skin">' + css + '</style>\n</div><!-- /msadm -->')
+
+# ---------------------------------------------------------------- Liquid Glass: usuarios, roles, tema
+rep('title="Trae ahora mismo las respuestas nuevas del Google Forms" onclick="MSADM.sincronizarYa()">🔄 Sincronizar Forms</button>',
+    'title="Trae ahora mismo las inscripciones nuevas del CRM de Odoo" onclick="MSADM.ms27SyncOdoo()">🔄 Sincronizar Odoo</button>')
+rep("""  const objetivo=(db.cfg&&db.cfg.pinHash)||PIN_DEF;
+  const i=document.getElementById('msadmPin')""", """  const objetivo=ms27PinObjetivo();
+  const i=document.getElementById('msadmPin')""")
+rep("""  if(pinHash(v)===objetivo){
+    pinGuardar();""", """  if(pinHash(v)===objetivo){
+    pinGuardar();try{ms27Entrar();}catch(e){}""")
+rep("""function rolActual(){
+  if(!(db.cfg&&db.cfg.adminPin))return 'admin';""", """function rolActual(){
+  if(window.__ms27Rol)return window.__ms27Rol();
+  if(!(db.cfg&&db.cfg.adminPin))return 'admin';""")
+rep("""  document.body.classList.toggle('msadmAsis',asis);
+}""", """  document.body.classList.toggle('msadmAsis',asis);
+  try{ms27RolMenu();}catch(e){}
+}""")
+rep("""  if(!currentUser){
+    const n=prompt(""", """  if(!currentUser){try{const y=ms27Yo();if(y){currentUser=y.nombre;localStorage.setItem('msadm_user',currentUser);}}catch(e){}}
+  if(!currentUser){
+    const n=prompt(""")
 rep("family=Playfair+Display:wght@600;700;800&", "family=Bebas+Neue&family=Playfair+Display:wght@600;700;800&")
 
 mod = pathlib.Path(__file__).with_name('modulo_2027.js').read_text(encoding='utf-8')

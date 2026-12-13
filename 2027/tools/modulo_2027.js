@@ -166,7 +166,7 @@ function ms27Semestres(){
   const mx=Math.max(1,...filas.map(x=>x.alumnos||0));
   const mats=MATS_ORDEN.map(m=>m.slice(0,4));
   const tabla='<div class="tbl-wrap"><table><thead><tr><th>Semestre</th><th class="num">Alumnos</th>'+mats.map(m=>'<th class="num">'+m.charAt(0)+m.slice(1).toLowerCase()+'.</th>').join('')+'<th class="num">Intensivos</th><th class="num">Cobrado</th><th style="width:30%"></th></tr></thead><tbody>'+
-    filas.map(x=>'<tr'+(x.actual?' style="background:#FBF3DD"':'')+'><td><b>'+esc(x.sem)+'</b><div class="tsub">'+esc(x.label||'')+'</div></td>'+
+    filas.map(x=>'<tr'+(x.actual?' class="ms27-actual"':'')+'><td><b>'+esc(x.sem)+'</b><div class="tsub">'+esc(x.label||'')+'</div></td>'+
       '<td class="num"><b>'+(x.alumnos||0)+'</b></td>'+
       MATS_ORDEN.map(m=>'<td class="num">'+(x.porMat?(x.porMat[m]||0):'—')+'</td>').join('')+
       '<td class="num">'+(x.intensivos!=null?x.intensivos:'—')+'</td><td class="num">'+money(x.ingresos||0)+'</td>'+
@@ -186,7 +186,7 @@ function ms27Semestres(){
   const tiene26B=hist.some(x=>x.sem==='2026B');
   return card('Semestres · cómo vamos',
     (tiene26B?'':'<button class="btn sm pri" onclick="MSADM.ms27TraerEstadisticas()">Traer números del 2026B</button> ')+'<button class="btn sm" onclick="MSADM.ms27EditarSemestre()">Editar semestres</button>',
-    ritmo+tabla+'<div class="tsub" style="padding:10px 18px;white-space:normal">Solo se guardan totales por semestre; ningún nombre ni contacto de semestres pasados.</div>');
+    ms27MetaHtml(act)+ritmo+tabla+'<div class="tsub" style="padding:10px 18px;white-space:normal">Solo se guardan totales por semestre; ningún nombre ni contacto de semestres pasados.</div>');
 }
 
 /* ---------- Tarjeta "Hoy" ---------- */
@@ -225,6 +225,8 @@ function ms27Config(){
     f('formsDesde','Tomar inscripciones de Odoo creadas desde',c.formsDesde,'','date')+
     f('odooFiltro','Nombre de la oportunidad contiene',c.odooFiltro,'Inscripción')+
     f('semIni','Inicio de clases',c.semIni||'2027-01-11','','date')+
+    f('meta27','Meta de ingresos del semestre (MXN)',c.meta27||'','ej. 900000','number')+
+    '<div class="fld full"><button type="button" class="btn" onclick="MSADM.ms27Usuarios()">👥 Usuarios y PIN de cada quien</button></div>'+
     '<div class="tsub" style="margin:10px 0 4px;font-weight:700">Precios 2027 (fichas nuevas)</div>'+
     MATS_ORDEN.map((m,ix)=>f('pr'+ix,m.charAt(0)+m.slice(1).toLowerCase()+' semestral',PRECIO_MAT[m],'','number')).join('')+
     COMBOS.map(cb=>f('pc'+cb.id,'Combo '+cb.mats.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(' + '),cb.precio,'','number')).join('')+
@@ -237,6 +239,7 @@ function ms27Config(){
     db.cfg.formsDesde=g('formsDesde')||db.cfg.formsDesde;
     db.cfg.odooFiltro=g('odooFiltro');
     db.cfg.semIni=g('semIni')||db.cfg.semIni;
+    db.cfg.meta27=+g('meta27')||0;
     const pr={};MATS_ORDEN.forEach((m,ix)=>{const v=+g('pr'+ix);if(v>0)pr[m]=v;});COMBOS.forEach(cb=>{const v=+g('pc'+cb.id);if(v>0)pr[cb.id]=v;});
     db.cfg.precios27=pr;ms27Precios();
     db.cursos.forEach(cu=>{if(!cursoEsIntensivo(cu)&&!cursoEsEspecial(cu)&&pr[cu.materia]&&/2027/.test(cu.nombre||''))cu.precio=pr[cu.materia];});
@@ -256,6 +259,137 @@ function ms27Shell(){
   }catch(e){}
 }
 setTimeout(ms27Shell,300);
+
+
+/* ======================================================================
+   LIQUID GLASS (prototipo "Panel MedStudents v2")
+   · Entrar eligiendo usuario + PIN (propio o el del equipo)
+   · Asistente: no ve Dashboard, Respaldo/bitácora, Finanzas ni Ciclo 2027
+   · Modo claro / oscuro, fondo con luces, meta del semestre
+   ====================================================================== */
+const MS27_USU_DEF=[
+  {nombre:'Abdi',rol:'Administrador',activo:true,foto:1},
+  {nombre:'Keren Saldaña',rol:'Asistente',activo:true},
+  {nombre:'Santy',rol:'Asistente',activo:true},
+  {nombre:'Annya',rol:'Asistente',activo:true}];
+const MS27_FOTO='https://www.medstudents.page/web/image/86985-c2baba5c/C83DEFFF-D3AE-47A1-BEED-D33E465EE69D.webp';
+function ms27Usu(){db.cfg=db.cfg||{};if(!Array.isArray(db.cfg.usuarios27)||!db.cfg.usuarios27.length)db.cfg.usuarios27=MS27_USU_DEF.map(u=>Object.assign({},u));return db.cfg.usuarios27;}
+function ms27Ini(n){return String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x.charAt(0).toUpperCase()).join('');}
+function ms27Av(u){return u&&u.foto?'<img class="ms27-av" src="'+MS27_FOTO+'" alt="">':'<span class="ms27-av">'+esc(ms27Ini(u&&u.nombre))+'</span>';}
+function ms27Yo(){
+  const us=ms27Usu().filter(u=>u.activo!==false);
+  let n='';try{n=localStorage.getItem('msadm27_yo')||'';}catch(e){}
+  return us.find(u=>u.nombre===n)||us.find(u=>u.rol==='Administrador')||us[0]||null;
+}
+function ms27Rol(){const y=ms27Yo();return y&&y.rol==='Asistente'?'asis':'admin';}
+window.__ms27Rol=ms27Rol;
+function ms27PinObjetivo(){const y=ms27Yo();return (y&&y.pin)||(db.cfg&&db.cfg.pinHash)||PIN_DEF;}
+
+/* pantalla de entrada: tarjetas de usuario sobre el PIN */
+function ms27LockUsuarios(){
+  const der=document.querySelector('#msadmLock .lk-der');if(!der)return;
+  let box=document.getElementById('ms27Users');
+  if(!box){
+    box=document.createElement('div');box.id='ms27Users';
+    const sub=der.querySelector('.lk-sub');(sub||der.firstChild).insertAdjacentElement('afterend',box);
+    const b=der.querySelector('.lk-bien');if(b)b.textContent='Panel MedStudents';
+    if(sub)sub.textContent='Elige tu usuario para entrar';
+  }
+  const yo=ms27Yo();
+  box.innerHTML='<div class="ms27-users">'+ms27Usu().filter(u=>u.activo!==false).map(u=>
+    '<button type="button" class="'+(yo&&yo.nombre===u.nombre?'on':'')+'" data-u="'+esc(u.nombre)+'">'+ms27Av(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(u.rol)+'</small></span></button>').join('')+'</div>'+
+    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':'Escribe el PIN del equipo')+'</div>';
+  box.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{
+    try{localStorage.setItem('msadm27_yo',b.dataset.u);}catch(e){}
+    ms27LockUsuarios();const i=document.getElementById('msadmPin');if(i){i.value='';i.focus();}
+    document.querySelectorAll('#msadmDots i').forEach(x=>x.className='');
+    const e=document.getElementById('msadmPinErr');if(e)e.textContent='';
+  });
+}
+/* al entrar: identidad, rol y vista permitida */
+function ms27Entrar(){
+  const y=ms27Yo();if(!y)return;
+  try{currentUser=y.nombre;localStorage.setItem('msadm_user',y.nombre);}catch(e){}
+  try{if(sbPresCh)sbPresCh.track({user:currentUser,view:view,t:Date.now(),online:true}).catch(()=>{});}catch(e){}
+  try{aplicarRol();}catch(e){}
+  ms27Pie();
+  if(ms27Rol()==='asis'&&['dash','ajustes','fin','egresos','conciliacion'].includes(view))go('alumnos');
+}
+function ms27Salir(){try{bloquear();}catch(e){}ms27LockUsuarios();}
+
+/* pie del menú: quién soy, tema y salir */
+function ms27Tema(t){
+  try{if(t)localStorage.setItem('msadm27_tema',t);}catch(e){}
+  let v='';try{v=localStorage.getItem('msadm27_tema')||'';}catch(e){}
+  if(!v){try{v=window.matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro';}catch(e){v='claro';}}
+  const root=document.querySelector('.msadm');if(root)root.classList.toggle('ms27-dark',v==='oscuro');
+  document.querySelectorAll('.ms27-tema button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===v?'true':'false'));
+}
+function ms27Pie(){
+  const foot=document.querySelector('.msadm .side-foot');if(!foot)return;
+  let d=document.getElementById('ms27Me');
+  if(!d){d=document.createElement('div');d.id='ms27Me';foot.insertBefore(d,foot.firstChild);}
+  const y=ms27Yo();
+  d.innerHTML='<div class="ms27-me">'+ms27Av(y)+'<span><b>'+esc(y?y.nombre:'')+'</b><small>'+esc(y?y.rol:'')+'</small></span>'+
+    '<button type="button" class="btn" onclick="MSADM.ms27Salir()">Salir</button></div>'+
+    '<div class="ms27-tema" role="group" aria-label="Tema"><button type="button" data-t="claro" onclick="MSADM.ms27Tema(\'claro\')">☀ Claro</button><button type="button" data-t="oscuro" onclick="MSADM.ms27Tema(\'oscuro\')">☾ Oscuro</button></div>';
+  ms27Tema();
+}
+/* asistente: también oculta Dashboard, Respaldo y Ciclo 2027 */
+function ms27RolMenu(){
+  const asis=ms27Rol()==='asis';
+  document.querySelectorAll('.msadm .side button[data-v="dash"],.msadm .side button[data-v="ajustes"],#ms27NavCfg').forEach(b=>{b.style.display=asis?'none':'';});
+}
+
+/* gestión de usuarios (Ciclo 2027 › Usuarios) */
+function ms27Usuarios(){
+  if(ms27Rol()==='asis'){toast('Solo el administrador gestiona usuarios.','err');return;}
+  const us=ms27Usu();
+  openModal('Usuarios del panel',
+    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:10px">Cada quien entra eligiendo su nombre. Si no tiene PIN propio, usa el PIN del equipo. Al desactivar a alguien pierde el acceso, pero su nombre se conserva en la bitácora. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.</div>'+
+    us.map((u,ix)=>'<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:18px;border:1px solid var(--lg-edge);background:var(--lg-inner)">'+
+      ms27Av(u)+'<div style="flex:1;min-width:140px"><b>'+esc(u.nombre)+'</b><div class="tsub">'+esc(u.rol)+(u.pin?' · PIN propio':' · PIN del equipo')+(u.activo===false?' · desactivado':'')+'</div></div>'+
+      '<button type="button" class="btn sm" onclick="MSADM.ms27UsuPin('+ix+')">'+(u.pin?'Quitar PIN propio':'Poner PIN propio')+'</button>'+
+      (u.rol==='Administrador'?'':'<button type="button" class="btn sm" onclick="MSADM.ms27UsuActivo('+ix+')">'+(u.activo===false?'Activar':'Desactivar')+'</button>')+'</div>').join('')+
+    '<div class="fld full" style="margin-top:12px"><label>Nuevo usuario (rol asistente)</label><input name="nuevo" placeholder="Nombre"></div>',
+  fd=>{
+    const n=String(fd.get('nuevo')||'').trim();
+    if(n){if(us.some(u=>u.nombre.toLowerCase()===n.toLowerCase())){toast('Ya existe ese usuario.','err');return;}us.push({nombre:n,rol:'Asistente',activo:true});logA('Agregó al usuario '+n);}
+    save();closeModal();ms27LockUsuarios();toast(n?'Usuario agregado ✓':'Listo ✓');
+  },'Guardar');
+}
+function ms27UsuPin(ix){
+  const u=ms27Usu()[ix];if(!u)return;
+  if(u.pin){delete u.pin;logA('Quitó el PIN propio de '+u.nombre);}
+  else{const p=prompt('PIN propio de '+u.nombre+' (4 dígitos):');if(p===null)return;if(!/^\d{4}$/.test(p)){toast('El PIN debe ser de 4 dígitos.','err');return;}u.pin=pinHash(p);logA('Puso PIN propio a '+u.nombre);}
+  save();closeModal();ms27Usuarios();
+}
+function ms27UsuActivo(ix){
+  const u=ms27Usu()[ix];if(!u||u.rol==='Administrador')return;
+  u.activo=u.activo===false;logA((u.activo?'Activó':'Desactivó')+' a '+u.nombre);save();closeModal();ms27Usuarios();
+}
+
+/* meta del semestre (Configuración del ciclo) */
+function ms27MetaHtml(act){
+  const m=+(db.cfg&&db.cfg.meta27)||0;if(!m)return '';
+  const pct=Math.min(100,Math.round((act.ingresos||0)/m*100));
+  return '<div class="ms27-meta" style="padding:4px 0 14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="tsub">Meta del semestre</span><b>'+pct+'% de '+money(m)+'</b></div><div class="t"><i style="width:'+pct+'%"></i></div></div>';
+}
+
+/* fondo con luces + brillo que sigue al cursor */
+function ms27Glass(){
+  const root=document.querySelector('.msadm');if(!root)return;
+  if(!root.querySelector('.ms27-blobs')){const b=document.createElement('div');b.className='ms27-blobs';b.innerHTML='<i></i><i></i><i></i><i></i>';root.insertBefore(b,root.firstChild);}
+  let raf=0;
+  root.addEventListener('pointermove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;root.style.setProperty('--mx',e.clientX+'px');root.style.setProperty('--my',e.clientY+'px');});},{passive:true});
+  const nav=document.getElementById('msadmNav'),main=document.getElementById('msadmMain');
+  if(nav&&main)nav.addEventListener('click',()=>{main.classList.remove('ms27-anim');void main.offsetWidth;main.classList.add('ms27-anim');setTimeout(()=>main.classList.remove('ms27-anim'),600);});
+  ms27Tema();ms27LockUsuarios();ms27Pie();
+  if(pinOK())ms27Entrar();
+}
+setTimeout(ms27Glass,250);
+setInterval(()=>{try{ms27RolMenu();}catch(e){}},1500);
+Object.assign(window.MSADM,{ms27Salir,ms27Tema,ms27Usuarios,ms27UsuPin,ms27UsuActivo});
 
 /* ---------- Aviso de versión nueva (GitHub Pages tarda en publicar) ---------- */
 function ms27ChecarVersion(){
