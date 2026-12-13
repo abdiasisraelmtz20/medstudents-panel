@@ -81,6 +81,30 @@ BEGIN
   END IF;
 END $$;
 
+
+-- ============ 4b) INSCRIPCIONES QUE LLEGAN DEL CRM DE ODOO ============
+-- Las escribe la Edge Function "odoo-inscripcion" (webhook de Odoo).
+-- El panel 2027 las lee con la clave de equipo. Nadie más puede leerlas.
+CREATE TABLE IF NOT EXISTS ms_odoo_inscripciones (
+  lead_id      BIGINT PRIMARY KEY,          -- id de la oportunidad en Odoo
+  oportunidad  TEXT,                        -- "Inscripción Semestral 2027"
+  nombre       TEXT,
+  correo       TEXT,
+  whatsapp     TEXT,                        -- 10 dígitos
+  universidad  TEXT,
+  semestre     TEXT,
+  cursos       TEXT,                        -- "Embriología Semestral, Bioquímica Semestral"
+  etapa        TEXT,                        -- Pendiente | Inscrito
+  activo       BOOLEAN DEFAULT true,
+  creado       TIMESTAMPTZ DEFAULT now(),
+  actualizado  TIMESTAMPTZ DEFAULT now(),
+  raw          JSONB
+);
+CREATE INDEX IF NOT EXISTS ms_odoo_insc_creado_idx ON ms_odoo_inscripciones(creado);
+ALTER TABLE ms_odoo_inscripciones ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ms_odoo_sel ON ms_odoo_inscripciones;
+CREATE POLICY ms_odoo_sel ON ms_odoo_inscripciones FOR SELECT TO anon USING (ms_auth());
+
 -- ============ 5) FUNCIONES DEL PORTAL: leen el ciclo activo ============
 CREATE OR REPLACE FUNCTION ms_portal_buscar(q TEXT)
 RETURNS TABLE(id BIGINT, nombre TEXT, apellido TEXT, pista TEXT)
