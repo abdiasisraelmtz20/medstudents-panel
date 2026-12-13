@@ -1,12 +1,18 @@
 /* ======================================================================
-   MÓDULO CICLO 2027 · separación del 2026B, puente de datos y "Hoy"
+   MÓDULO CICLO 2027
+   · Inscripciones desde el CRM de Odoo (vía Supabase), sin Google Sheets
+   · Arranca desde cero: no guarda alumnos de semestres pasados
+   · Estadísticas por semestre (solo números) y "cómo vamos"
    ====================================================================== */
-let _ms27Aviso2026=false;
+const MS27_2026A={sem:'2026A',label:'Ene–Jun 2026',alumnos:194,ingresos:791387,
+  grupos:{'Anato-Histo':62,'Embrio-Bioca':107,'Parciales':25},fuente:'control de Excel'};
+
 function ms27Prep(){
   db.cfg=db.cfg||{};
   if(!db.cfg.ciclo)db.cfg.ciclo=MS_CICLO;
   MS27_FLAGS.forEach(f=>{if(!db.cfg[f])db.cfg[f]=1;});
   if(!db.cfg.formsDesde)db.cfg.formsDesde='2026-12-01';
+  if(!db.cfg.odooFiltro)db.cfg.odooFiltro='Inscripción';
   /* primera vez en este navegador: reutiliza la conexión a Supabase y el PIN del panel 2026 */
   if(!db.cfg.ms27Con){
     db.cfg.ms27Con=1;
@@ -15,19 +21,25 @@ function ms27Prep(){
       ['sbUrl','sbKey','sbClave','pinHash'].forEach(k=>{if(oc[k]&&!db.cfg[k])db.cfg[k]=oc[k];});
     }catch(e){}
   }
-  if(db.cfg.semAnt&&db.cfg.semAnt.total)SEM_ANT=db.cfg.semAnt;
-  /* nunca leer el Apps Script del 2026 desde el panel 2027 */
-  if(srv&&srv.url&&srv.url===SRV_URL_2026){
-    srv={url:'',key:''};try{store.set('msadm27_srv',JSON.stringify(srv));}catch(e){}
-    if(db.cfg.srv&&db.cfg.srv.url===SRV_URL_2026)delete db.cfg.srv;
-    if(!_ms27Aviso2026){_ms27Aviso2026=true;setTimeout(()=>toast('El panel 2027 no lee el Forms del 2026B. Pega la URL del Apps Script 2027 en Google Forms.','err'),800);}
-  }
+  /* el 2027 no usa Google Forms/Sheets */
+  if(srv&&srv.url){srv={url:'',key:''};try{store.set('msadm27_srv',JSON.stringify(srv));}catch(e){}}
+  if(db.cfg.srv)delete db.cfg.srv;
+  /* nada de bases de alumnos de semestres pasados */
+  if(db.exAlumnos&&db.exAlumnos.length)db.exAlumnos=[];
+  ms27Precios();
+  const h=ms27Hist().find(x=>x.sem==='2026B')||MS27_2026A;
+  SEM_ANT={label:'Sem. '+h.sem+' ('+h.label+')',ingresos:{},alumnos:{['Alumnos '+h.sem]:h.alumnos},total:h.ingresos,fuente:h.fuente};
 }
+/* precios del ciclo desde la configuración (se sincroniza entre usuarios) */
+function ms27Precios(){
+  const pr=(db.cfg&&db.cfg.precios27)||null;if(!pr)return;
+  MATS_ORDEN.forEach(m=>{if(+pr[m]>0)PRECIO_MAT[m]=+pr[m];});
+  COMBOS.forEach(cb=>{if(+pr[cb.id]>0)cb.precio=+pr[cb.id];});
+}
+function ms27Hist(){db.cfg=db.cfg||{};if(!Array.isArray(db.cfg.hist))db.cfg.hist=[Object.assign({},MS27_2026A)];return db.cfg.hist;}
 function ms27FechaFila(r){
-  const v=r&&(r.t||r.ts||r.fecha||r.marca||r.time||r.timestamp);if(!v)return '';
-  const m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
-  const d=new Date(v);return isNaN(d)?'':d.toISOString().slice(0,10);
+  const v=r&&(r.t||r.ts||r.fecha);if(!v)return '';
+  const d=new Date(String(v).replace(' ','T'));return isNaN(d)?String(v).slice(0,10):d.toISOString().slice(0,10);
 }
 function ms27FiltrarFilas(arr){
   const d=(db.cfg||{}).formsDesde;if(!d||!Array.isArray(arr))return arr;
@@ -38,33 +50,170 @@ function ms27Plat(mat){
   return p[mat]||(db.cfg&&db.cfg.platUrl)||'https://www.medstudents.page/slides';
 }
 
-/* ---------- Tarjeta "Hoy" (Propuesta A) ---------- */
+/* ---------- Catálogo 2027 (4 semestrales; precios editables en Cursos) ---------- */
+function ms27Catalogo(){
+  let n=0;
+  MATS_ORDEN.forEach(m=>{
+    if(db.cursos.some(c=>c.materia===m&&!cursoEsIntensivo(c)&&!cursoEsEspecial(c)))return;
+    const nom=m.charAt(0)+m.slice(1).toLowerCase();
+    db.cursos.push({id:uid(),nombre:nom+' Semestral 2027',materia:m,tipo:'Semestral',profesor:'Dr. Abdi',
+      precio:PRECIO_MAT[m]||0,estatus:'Activo',inicio:(db.cfg&&db.cfg.semIni)||'2027-01-11',nota:'Creado para el ciclo 2027'});
+    n++;
+  });
+  if(n)logA('Creó el catálogo 2027 ('+n+' cursos semestrales)');
+  return n;
+}
+
+/* ---------- Lectura del CRM de Odoo (tabla ms_odoo_inscripciones) ---------- */
+function ms27Partir(nom){
+  const w=String(nom||'').trim().split(/\s+/).filter(Boolean);
+  if(w.length<=1)return [w[0]||'',''];
+  const k=w.length>=4?2:1;
+  return [w.slice(0,k).join(' '),w.slice(k).join(' ')];
+}
+async function ms27LeerOdoo(){
+  if(!sbClient||!sbInited){window._syncErr='Supabase sin conectar';return null;}
+  const desde=(db.cfg||{}).formsDesde||'2026-12-01';
+  const{data,error}=await sbClient.from('ms_odoo_inscripciones').select('*')
+    .gte('creado',desde).eq('activo',true).order('creado',{ascending:true}).limit(3000);
+  if(error){window._syncErr=error.message;return null;}
+  const filtro=String((db.cfg||{}).odooFiltro||'').toLowerCase();
+  const filas=(data||[]).filter(r=>!filtro||String(r.oportunidad||'').toLowerCase().indexOf(filtro)>=0);
+  window._odooFilas=filas;window._odooLeido=Date.now();
+  if(filas.length&&ms27Catalogo()){save();}
+  return filas.filter(r=>String(r.cursos||'').trim()).map(r=>{
+    const p=ms27Partir(r.nombre);
+    return {n:p[0],a:p[1],e:r.correo||'',w:r.whatsapp||'',c:r.cursos,
+      s:/irregular/i.test(r.cursos)?'Irregular':'Regular',od:r.etapa==='Inscrito'?'joined':'',t:r.creado};
+  });
+}
+
+/* ---------- Vista "Inscripciones Odoo" ---------- */
+function ms27VistaOdoo(){
+  const f=window._odooFilas||[];
+  const ins=f.filter(r=>r.etapa==='Inscrito').length,pen=f.length-ins;
+  const err=window._syncErr?'<div class="pill bad" style="margin-bottom:12px">Error: '+esc(window._syncErr)+'</div>':'';
+  const cuando=window._odooLeido?new Date(window._odooLeido).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):'—';
+  const filas=f.slice().reverse().slice(0,300).map(r=>{
+    const a=db.alumnos.find(x=>(x.email&&r.correo&&x.email.toLowerCase()===r.correo)||(r.whatsapp&&digits(x.whatsapp).slice(-10)===r.whatsapp));
+    return '<tr><td>'+fdate(String(r.creado||'').slice(0,10))+'</td><td><b>'+esc(r.nombre||'')+'</b><div class="tsub">'+esc(r.correo||'')+' · '+esc(r.whatsapp||'')+'</div></td>'+
+      '<td>'+esc(r.cursos||'—')+'</td><td>'+esc(r.universidad||'')+'</td>'+
+      '<td><span class="pill '+(r.etapa==='Inscrito'?'ok':'gold')+'">'+esc(r.etapa||'—')+'</span></td>'+
+      '<td>'+(a?'<button class="btn sm" onclick="MSADM.ficha('+a.id+')">Ver ficha</button>':'<span class="tsub">'+(String(r.cursos||'').trim()?'pendiente':'sin curso')+'</span>')+'</td></tr>';
+  }).join('');
+  return topbar('Inscripciones Odoo','Formulario /inscripcion → CRM de Odoo → este panel · última lectura '+cuando,
+      '<button class="btn navy" onclick="MSADM.ms27SyncOdoo()">Actualizar ahora</button>')+err+
+    '<div class="kpis">'+kpi('Recibidas en Odoo',f.length,'desde '+fdate((db.cfg||{}).formsDesde),'')+kpi('Inscritas',ins,'con acceso a la plataforma','ok')+kpi('Pendientes',pen,'sin comprobante validado','red')+'</div>'+
+    card('Últimas inscripciones del CRM','',f.length?'<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Alumno</th><th>Cursos</th><th>Universidad</th><th>Etapa</th><th></th></tr></thead><tbody>'+filas+'</tbody></table></div>'
+      :'<div class="empty"><div class="big">📭</div><b>Aún no llegan inscripciones de Odoo</b><p>Revisa que el webhook de Odoo esté activo (ver ODOO_CONEXION.md) y que Supabase esté conectado en Respaldo.</p></div>');
+}
+async function ms27SyncOdoo(){_syncUltima=0;await autoImportForms();render();toast('Inscripciones de Odoo actualizadas ✓');}
+
+/* ---------- Estadísticas por semestre (solo números) ---------- */
+function ms27Agregar(){
+  const insc=db.insc||[];
+  const ids=new Set(insc.map(i=>i.alumnoId));
+  const activos=new Set(insc.filter(i=>i.estado!=='Baja').map(i=>i.alumnoId));
+  const porMat={};MATS_ORDEN.forEach(m=>porMat[m]=0);const visto={};
+  insc.forEach(i=>{if(esIntensivo(i))return;matsDe(i).forEach(m=>{const k=m+'|'+i.alumnoId;if(!visto[k]){visto[k]=1;porMat[m]=(porMat[m]||0)+1;}});});
+  const intensivos=insc.filter(i=>esIntensivo(i)).length;
+  const ingresos=(db.pagos||[]).filter(p=>!p.anulado).reduce((s,p)=>s+numMX(p.monto),0);
+  const pf={};insc.forEach(i=>{const f=String(i.fecha||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return;if(!pf[i.alumnoId]||f<pf[i.alumnoId])pf[i.alumnoId]=f;});
+  const fs=Object.values(pf).sort();const ini=fs[0]||'';const curva=[];
+  fs.forEach((f,k)=>{const d=Math.round((new Date(f)-new Date(ini))/864e5);if(curva.length&&curva[curva.length-1][0]===d)curva[curva.length-1][1]=k+1;else curva.push([d,k+1]);});
+  return {alumnos:ids.size,activos:activos.size,bajas:ids.size-activos.size,porMat,intensivos,ingresos:Math.round(ingresos),inicio:ini,curva};
+}
+function ms27EnDia(curva,dia){let v=0;(curva||[]).forEach(p=>{if(p[0]<=dia)v=p[1];});return v;}
+async function ms27TraerEstadisticas(){
+  let old=null,fuente='';
+  if(sbClient&&sbInited){
+    try{const{data}=await sbClient.from('ms_state').select('data').eq('id','ma'+'in').single();if(data&&data.data&&data.data.insc){old=data.data;fuente='Supabase';}}catch(e){}
+  }
+  if(!old){try{const o=JSON.parse(localStorage.getItem(DB_KEY_2026)||'null');if(o&&o.insc){old=o;fuente='este navegador';}}catch(e){}}
+  if(!old){toast('No encontré el panel 2026B. Conecta Supabase (Respaldo) o abre el panel 2026 en este navegador.','err');return;}
+  const cur=db;let st;
+  try{db=old;['cursos','alumnos','insc','pagos','egresos'].forEach(k=>{db[k]=db[k]||[];});st=ms27Agregar();}
+  finally{db=cur;old=null;}
+  const h=ms27Hist().filter(x=>x.sem!=='2026B');
+  h.push(Object.assign({sem:'2026B',label:'Ago–Dic 2026',fuente:'panel 2026B ('+fuente+')',tomado:hoy()},st));
+  db.cfg.hist=h;
+  logA('Guardó estadísticas del 2026B: '+st.alumnos+' alumnos, '+money(st.ingresos)+' cobrados (sin datos personales)');
+  save();render();toast('Estadísticas 2026B guardadas ✓ '+st.alumnos+' alumnos · '+money(st.ingresos)+'. No se copió ningún alumno.');
+}
+function ms27EditarSemestre(){
+  const lista=ms27Hist().slice().sort((a,b)=>a.sem.localeCompare(b.sem));
+  openModal('Semestres anteriores',
+    '<div class="tsub" style="white-space:normal;margin-bottom:10px">Solo se guardan números, nunca alumnos. Para agregar o corregir un semestre escribe su clave (ej. 2025B); si ya existe, se reemplaza.</div>'+
+    '<div style="margin-bottom:12px">'+lista.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(x.sem)+'</b> · '+x.alumnos+' alumnos · '+money(x.ingresos)+'</span><button type="button" class="btn sm ghost" onclick="MSADM.ms27BorrarSem(\''+esc(x.sem)+'\')">Quitar</button></div>').join('')+'</div>'+
+    '<div class="fld"><label>Semestre</label><input name="sem" placeholder="2025B"></div>'+
+    '<div class="fld"><label>Periodo</label><input name="label" placeholder="Ago–Dic 2025"></div>'+
+    '<div class="fld"><label>Alumnos</label><input name="alumnos" type="number" min="0"></div>'+
+    '<div class="fld"><label>Cobrado (MXN)</label><input name="ingresos" type="number" min="0"></div>',
+  fd=>{
+    const sem=String(fd.get('sem')||'').trim().toUpperCase();if(!/^20\d\d[AB]$/.test(sem)){toast('Escribe el semestre como 2025A o 2025B.','err');return;}
+    const h=ms27Hist().filter(x=>x.sem!==sem);
+    h.push({sem,label:String(fd.get('label')||'').trim(),alumnos:+fd.get('alumnos')||0,ingresos:+fd.get('ingresos')||0,fuente:'captura manual'});
+    db.cfg.hist=h;logA('Registró estadísticas del semestre '+sem);save();closeModal();render();
+  },'Guardar');
+}
+function ms27BorrarSem(sem){if(!confirm('¿Quitar las estadísticas de '+sem+'?'))return;db.cfg.hist=ms27Hist().filter(x=>x.sem!==sem);save();closeModal();render();}
+
+function ms27Semestres(){
+  const act=ms27Agregar();
+  const hist=ms27Hist().slice().sort((a,b)=>a.sem.localeCompare(b.sem));
+  const prev=hist.filter(x=>x.sem<'2027A').slice(-1)[0];
+  const filas=hist.concat([Object.assign({sem:'2027A',label:'Ene–Jun 2027 · en curso',actual:true},act)]);
+  const mx=Math.max(1,...filas.map(x=>x.alumnos||0));
+  const mats=MATS_ORDEN.map(m=>m.slice(0,4));
+  const tabla='<div class="tbl-wrap"><table><thead><tr><th>Semestre</th><th class="num">Alumnos</th>'+mats.map(m=>'<th class="num">'+m.charAt(0)+m.slice(1).toLowerCase()+'.</th>').join('')+'<th class="num">Intensivos</th><th class="num">Cobrado</th><th style="width:30%"></th></tr></thead><tbody>'+
+    filas.map(x=>'<tr'+(x.actual?' style="background:#FBF3DD"':'')+'><td><b>'+esc(x.sem)+'</b><div class="tsub">'+esc(x.label||'')+'</div></td>'+
+      '<td class="num"><b>'+(x.alumnos||0)+'</b></td>'+
+      MATS_ORDEN.map(m=>'<td class="num">'+(x.porMat?(x.porMat[m]||0):'—')+'</td>').join('')+
+      '<td class="num">'+(x.intensivos!=null?x.intensivos:'—')+'</td><td class="num">'+money(x.ingresos||0)+'</td>'+
+      '<td><div class="bar-track" style="height:12px"><div class="bar-fill'+(x.actual?'':' gold')+'" style="width:'+Math.round((x.alumnos||0)/mx*100)+'%"></div></div></td></tr>').join('')+
+    '</tbody></table></div>';
+  let ritmo='';
+  if(prev){
+    const ini=act.inicio||(db.cfg||{}).formsDesde||hoy();
+    const dia=Math.max(0,Math.round((new Date(hoy())-new Date(ini))/864e5));
+    const antes=prev.curva&&prev.curva.length?ms27EnDia(prev.curva,dia):null;
+    const pctTot=prev.alumnos?Math.round(act.alumnos/prev.alumnos*100):0;
+    ritmo='<div style="display:flex;gap:22px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)">'+
+      '<div><div class="tsub">Llevas en 2027</div><div class="ms27-num" style="font-size:34px;color:var(--navy)">'+act.alumnos+(act.alumnos===1?' alumno':' alumnos')+'</div><div class="tsub">'+pctTot+'% del total de '+esc(prev.sem)+' ('+prev.alumnos+')</div></div>'+
+      (antes!=null?'<div><div class="tsub">'+esc(prev.sem)+' al día '+(dia+1)+' de inscripciones</div><div class="ms27-num" style="font-size:34px;color:var(--ink-soft)">'+antes+(antes===1?' alumno':' alumnos')+'</div><div class="tsub" style="font-weight:700;color:'+(act.alumnos>=antes?'var(--ok)':'var(--red)')+'">'+(act.alumnos>=antes?'Vas '+(act.alumnos-antes)+' arriba':'Vas '+(antes-act.alumnos)+' abajo')+' al mismo ritmo</div></div>':'')+
+      '<div><div class="tsub">Cobrado 2027</div><div class="ms27-num" style="font-size:34px;color:var(--navy)">'+money(act.ingresos)+'</div><div class="tsub">'+(prev.ingresos?Math.round(act.ingresos/prev.ingresos*100):0)+'% de lo cobrado en '+esc(prev.sem)+'</div></div></div>';
+  }
+  const tiene26B=hist.some(x=>x.sem==='2026B');
+  return card('Semestres · cómo vamos',
+    (tiene26B?'':'<button class="btn sm pri" onclick="MSADM.ms27TraerEstadisticas()">Traer números del 2026B</button> ')+'<button class="btn sm" onclick="MSADM.ms27EditarSemestre()">Editar semestres</button>',
+    ritmo+tabla+'<div class="tsub" style="padding:10px 18px;white-space:normal">Solo se guardan totales por semestre; ningún nombre ni contacto de semestres pasados.</div>');
+}
+
+/* ---------- Tarjeta "Hoy" ---------- */
 function ms27Hoy(){
   const hh=hoy();const en7=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
   const act=db.insc.filter(i=>i.estado==='Activa'&&resto(i)>0);
   const vencer=act.filter(i=>{const d=dueDate(i);return d&&d>=hh&&d<=en7;}).length;
   const venc=act.filter(i=>{const d=dueDate(i);return d&&d<hh;}).length;
   const comp=(typeof repPend!=='undefined'?repPend:[]).filter(r=>r.estado==='pendiente').length;
-  const sinMapa=db.alumnos.filter(a=>a.sinMapa&&!db.insc.some(i=>i.alumnoId===a.id&&i.estado!=='Baja')).length;
+  const pend=(window._odooFilas||[]).filter(r=>r.etapa!=='Inscrito').length;
   const it=(t,n,v,al)=>'<a class="'+(al&&n?'alerta':'')+'" onclick="MSADM.go(\''+v+'\')"><span>'+t+'</span><b>'+n+'</b></a>';
   return '<div class="ms27-hoy" aria-label="Hoy">'+
     it('Comprobantes por aprobar',comp,'validar',1)+
+    it('Pendientes en Odoo',pend,'forms',1)+
     it('Por vencer en 7 días',vencer,'chkmes',0)+
-    it('Pagos vencidos',venc,'cobranza',1)+
-    it('Curso sin reconocer',sinMapa,'alumnos',1)+'</div>';
+    it('Pagos vencidos',venc,'cobranza',1)+'</div>';
 }
 
 /* ---------- Bienvenida al ciclo ---------- */
 function ms27Bienvenida(){
-  const c=db.cfg||{};const falta=[];
-  if(!c.imp2026)falta.push('traer catálogo, configuración y ex-alumnos del 2026B');
-  if(!srv||!srv.url)falta.push('conectar el Apps Script del Forms 2027');
-  if(!sbCfg())falta.push('conectar Supabase');
+  const falta=[];
+  if(!sbCfg())falta.push('conectar Supabase (Respaldo)');
+  else if(!(window._odooFilas||[]).length)falta.push('activar el webhook de Odoo (ODOO_CONEXION.md)');
+  if(!ms27Hist().some(x=>x.sem==='2026B'))falta.push('traer los números del 2026B');
   if(!falta.length)return '';
-  return '<div class="ms27-banner"><div><span class="ms27-ciclo">CICLO '+esc(SEM_TXT)+'</span><div style="margin-top:8px;font-size:14px">Para arrancar el 2027 falta: <b>'+falta.map(esc).join(' · ')+'</b></div></div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-    (!c.imp2026?'<button class="btn" onclick="MSADM.ms27Importar()">Traer datos del 2026B</button>':'')+
-    '<button class="btn" onclick="MSADM.ms27Config()">Configurar ciclo 2027</button></div></div>';
+  return '<div class="ms27-banner"><div><span class="ms27-ciclo">CICLO '+esc(SEM_TXT)+'</span><div style="margin-top:8px;font-size:14px">Para arrancar falta: <b>'+falta.map(esc).join(' · ')+'</b></div></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="MSADM.ms27Config()">Configurar ciclo 2027</button></div></div>';
 }
 
 /* ---------- Configuración del ciclo ---------- */
@@ -72,78 +221,30 @@ function ms27Config(){
   const c=db.cfg||{};const p=c.plat27||{};
   const f=(n,l,v,ph,t)=>'<div class="fld full"><label>'+l+'</label><input name="'+n+'" type="'+(t||'text')+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'')+'"></div>';
   openModal('Ciclo '+SEM_TXT+' · configuración',
-    '<div class="tsub" style="white-space:normal;margin-bottom:10px">Todo lo del 2027 vive aparte del 2026B: datos locales, fila <b>'+STATE_ID+'</b> en Supabase, fotos diarias y reportes de pago marcados con ciclo '+MS_CICLO+'.</div>'+
-    f('srvUrl','URL del Apps Script 2027 (implementación web)',srv.url,'https://script.google.com/macros/s/…/exec')+
-    f('srvKey','Token del Apps Script (si lo usa)',srv.key,'')+
-    f('formsDesde','Importar respuestas del Forms desde',c.formsDesde,'','date')+
+    '<div class="tsub" style="white-space:normal;margin-bottom:10px">Las inscripciones llegan del CRM de Odoo (formulario /inscripcion). El 2027 arranca desde cero y vive aparte del 2026B.</div>'+
+    f('formsDesde','Tomar inscripciones de Odoo creadas desde',c.formsDesde,'','date')+
+    f('odooFiltro','Nombre de la oportunidad contiene',c.odooFiltro,'Inscripción')+
     f('semIni','Inicio de clases',c.semIni||'2027-01-11','','date')+
+    '<div class="tsub" style="margin:10px 0 4px;font-weight:700">Precios 2027 (fichas nuevas)</div>'+
+    MATS_ORDEN.map((m,ix)=>f('pr'+ix,m.charAt(0)+m.slice(1).toLowerCase()+' semestral',PRECIO_MAT[m],'','number')).join('')+
+    COMBOS.map(cb=>f('pc'+cb.id,'Combo '+cb.mats.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(' + '),cb.precio,'','number')).join('')+
     f('pANA','Plataforma · Anatomía',p['ANATOMÍA'],'https://www.medstudents.page/slides/…')+
     f('pHIS','Plataforma · Histología',p['HISTOLOGÍA'],'https://www.medstudents.page/slides/…')+
     f('pEMB','Plataforma · Embriología',p['EMBRIOLOGÍA'],'https://www.medstudents.page/slides/…')+
-    f('pBIO','Plataforma · Bioquímica',p['BIOQUÍMICA'],'https://www.medstudents.page/slides/…')+
-    f('waGroup','Grupo de WhatsApp general (opcional)',c.waGroup,'https://chat.whatsapp.com/…'),
+    f('pBIO','Plataforma · Bioquímica',p['BIOQUÍMICA'],'https://www.medstudents.page/slides/…'),
   fd=>{
     const g=k=>String(fd.get(k)||'').trim();
-    const url=g('srvUrl');
-    if(url&&url===SRV_URL_2026){toast('Esa es la URL del Apps Script 2026B. Publica una implementación nueva para el 2027.','err');return;}
-    srv={url:url,key:g('srvKey')};store.set('msadm27_srv',JSON.stringify(srv));
-    db.cfg.srv={url:srv.url,key:srv.key};
     db.cfg.formsDesde=g('formsDesde')||db.cfg.formsDesde;
+    db.cfg.odooFiltro=g('odooFiltro');
     db.cfg.semIni=g('semIni')||db.cfg.semIni;
+    const pr={};MATS_ORDEN.forEach((m,ix)=>{const v=+g('pr'+ix);if(v>0)pr[m]=v;});COMBOS.forEach(cb=>{const v=+g('pc'+cb.id);if(v>0)pr[cb.id]=v;});
+    db.cfg.precios27=pr;ms27Precios();
+    db.cursos.forEach(cu=>{if(!cursoEsIntensivo(cu)&&!cursoEsEspecial(cu)&&pr[cu.materia]&&/2027/.test(cu.nombre||''))cu.precio=pr[cu.materia];});
     db.cfg.plat27={'ANATOMÍA':g('pANA'),'HISTOLOGÍA':g('pHIS'),'EMBRIOLOGÍA':g('pEMB'),'BIOQUÍMICA':g('pBIO')};
-    if(g('waGroup'))db.cfg.waGroup=g('waGroup');
     logA('Configuró el ciclo '+MS_CICLO);save();closeModal();render();toast('Ciclo 2027 configurado ✓');
-    if(srv.url)setTimeout(()=>{try{autoImportForms();}catch(e){}},500);
+    setTimeout(()=>{try{ms27SyncOdoo();}catch(e){}},300);
   },'Guardar');
 }
-
-/* ---------- Traer datos del 2026B ---------- */
-async function ms27Importar(){
-  let old=null,fuente='';
-  if(sbClient&&sbInited){
-    try{const{data}=await sbClient.from('ms_state').select('data').eq('id','ma'+'in').single();if(data&&data.data&&data.data.alumnos){old=data.data;fuente='Supabase';}}catch(e){}
-  }
-  if(!old){try{const o=JSON.parse(localStorage.getItem(DB_KEY_2026)||'null');if(o&&o.alumnos){old=o;fuente='este navegador';}}catch(e){}}
-  if(!old){toast('No encontré los datos del 2026B. Conecta Supabase (Respaldo) o abre el panel 2026 en este navegador.','err');return;}
-  const cur=db;let ex=[],total=0,ingresos={},cursos=[],deudores=0;
-  try{
-    db=old;db.insc=db.insc||[];db.pagos=db.pagos||[];db.cursos=db.cursos||[];
-    db.pagos.filter(p=>!p.anulado).forEach(p=>{
-      const m=numMX(p.monto);total+=m;
-      const i=insc(p.inscId),c=i?curso(i.cursoId):null;const k=c?c.nombre:'Otros';ingresos[k]=(ingresos[k]||0)+m;
-    });
-    db.alumnos.forEach(a=>{
-      const ins=db.insc.filter(i=>i.alumnoId===a.id);if(!ins.length)return;
-      const debe=ins.filter(i=>i.estado==='Activa').reduce((s,i)=>s+resto(i),0);if(debe>0)deudores++;
-      ex.push({n:String(a.nombre||'').trim(),a:String(a.apellido||'').trim(),e:String(a.email||'').toLowerCase().trim(),w:digits(a.whatsapp).slice(-10),
-        s:a.estatus||'',c:ins.map(i=>{const c=curso(i.cursoId);return c?c.nombre:'';}).filter(Boolean).join(', '),t:'2026B',d:Math.round(debe)});
-    });
-    cursos=db.cursos.map(c=>Object.assign({},c));
-  }finally{db=cur;}
-  const nCur=db.cursos.length?0:cursos.length;
-  if(!confirm('TRAER DATOS DEL 2026B ('+fuente+')\n\n· '+ex.length+' alumnos pasan a la base de ex-alumnos (campañas y detección de recurrentes)\n· '+deudores+' con adeudo del 2026B quedan marcados\n· Comparativa: '+money(total)+' cobrados en 2026B\n· '+(nCur?nCur+' cursos del catálogo (como Programado)':'Catálogo: ya tienes cursos 2027, no se copia')+'\n· Configuración: tarifas, nómina, datos de pago, grupos y bloqueados del Forms\n\nNo se copian inscripciones ni pagos: el 2027 arranca en cero.\n¿Continuar?'))return;
-  /* ex-alumnos: une con la base existente (2026A) sin duplicar */
-  const base={};(db.exAlumnos||[]).forEach(x=>{base[x.e||x.w||(x.n+x.a)]=x;});
-  ex.forEach(x=>{const k=x.e||x.w||(x.n+x.a);base[k]=Object.assign({},base[k]||{},x,{lc:(base[k]&&base[k].lc)||x.lc});});
-  db.exAlumnos=Object.values(base);
-  /* catálogo */
-  if(nCur){
-    cursos.forEach(c=>{c.id=uid();c.estatus='Programado';c.nombre=String(c.nombre||'').replace(/2026\s*B/gi,'2027').replace(/2026/g,'2027');db.cursos.push(c);});
-  }
-  /* configuración reutilizable */
-  const no=new Set(['sbUrl','sbKey','sbClave','pinHash','srv','formsComp','morUltSync','nominaInicio','semIni','semSem','ciclo','semAnt','imp2026','ms27Con','formsFileId','formsDesde','plat27','bloqBajas','campMsg'].concat(MS27_FLAGS));
-  const oc=old.cfg||{};Object.keys(oc).forEach(k=>{if(!no.has(k)&&db.cfg[k]==null)db.cfg[k]=JSON.parse(JSON.stringify(oc[k]));});
-  db.bloqueoForms=Object.assign({},old.bloqueoForms||{},db.bloqueoForms||{});
-  /* comparativa */
-  const top={};Object.keys(ingresos).sort((a,b)=>ingresos[b]-ingresos[a]).slice(0,12).forEach(k=>top[k]=Math.round(ingresos[k]));
-  db.cfg.semAnt={label:'Sem. 2026B (Ago–Dic 2026)',ingresos:top,alumnos:{'Inscritos 2026B':ex.length},total:Math.round(total),fuente:'panel 2026B, '+fuente};
-  SEM_ANT=db.cfg.semAnt;
-  db.cfg.imp2026=hoy();
-  logA('Trajo datos del 2026B: '+ex.length+' ex-alumnos, '+nCur+' cursos, comparativa '+money(total));
-  save();render();toast('Listo ✓ '+ex.length+' ex-alumnos y '+nCur+' cursos traídos del 2026B.');
-}
-/* adeudo del 2026B visible al abrir la ficha de un recurrente */
-function ms27Adeudo2026(a){const m=a&&exMatch(a.email,a.whatsapp);return m&&m.t==='2026B'&&m.d>0?m.d:0;}
 
 /* ---------- Ciclo visible y menú ---------- */
 function ms27Shell(){
@@ -168,7 +269,7 @@ function ms27ChecarVersion(){
   }).catch(()=>{});
 }
 setTimeout(ms27ChecarVersion,15000);setInterval(ms27ChecarVersion,10*60*1000);
-Object.assign(window.MSADM,{ms27Config,ms27Importar,ms27Hoy,ms27Adeudo2026});
+Object.assign(window.MSADM,{ms27Config,ms27Hoy,ms27SyncOdoo,ms27TraerEstadisticas,ms27EditarSemestre,ms27BorrarSem});
 
 /* antes de cualquier temporizador del v94 */
 try{ms27Prep();}catch(e){}

@@ -15,7 +15,7 @@ import pathlib, re, sys
 
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 html = src.read_text(encoding='utf-8')
-APP_VER = '2027.1'
+APP_VER = '2027.2'
 
 
 def rep(old, new, count=1):
@@ -108,6 +108,31 @@ rep("""    window._syncOkAt=arr?Date.now():(window._syncOkAt||0);
     if(arr)arr=ms27FiltrarFilas(arr);
     if(!arr||!arr.length)return;""")
 
+# ---------------------------------------------------------------- fuente: CRM de Odoo (no Google)
+i0 = html.index("    if(!srv.url)return;\n    _syncUltima=Date.now();\n    let arr=null;\n    for(let intento=0;intento<3&&!arr;intento++){")
+i1 = html.index("\n    }\n", i0) + len("\n    }\n")
+html = html[:i0] + "    _syncUltima=Date.now();\n    let arr=await ms27LeerOdoo(); /* inscripciones del CRM de Odoo vía Supabase */\n" + html[i1:]
+rep('<span class="tx">Google Forms</span>', '<span class="tx">Inscripciones Odoo</span>')
+rep("else if(view==='forms')M.innerHTML=vForms();", "else if(view==='forms')M.innerHTML=ms27VistaOdoo();")
+rep("cardSinMapa()+vBloqueados()+cardExAlumnos();", "cardSinMapa()+vBloqueados();")
+rep("return base+cardExImport();", "return base;")
+rep("toast('Forms sincronizado: '+nuevos+' alumno(s) nuevo(s), '+insN+' inscripción(es) creada(s) automáticamente.');",
+    "toast('Odoo: '+nuevos+' alumno(s) nuevo(s), '+insN+' inscripción(es) creada(s) automáticamente.');")
+rep("logA('AUTO-Forms: '+nuevos+' alumno(s) nuevos, '+insN+' inscripción(es)');",
+    "logA('AUTO-Odoo: '+nuevos+' alumno(s) nuevos, '+insN+' inscripción(es)');")
+rep("toast('Hay '+sinMapa+' respuesta(s) del Forms con una opción de curso sin mapear. Ve a Google Forms para asignarles curso (solo la primera vez).','err');",
+    "toast('Hay '+sinMapa+' inscripción(es) de Odoo con un curso que no reconozco. Revisa Inscripciones Odoo.','err');")
+
+rep("nota:'Inscrito automáticamente vía Google Forms ('+cursoTxt+')'", "nota:'Inscrito automáticamente desde Odoo ('+cursoTxt+')'")
+rep("nota:'Alta automática vía Google Forms'", "nota:'Alta automática desde Odoo (formulario /inscripcion)'")
+rep("nota:'Alta vía Forms · curso sin mapear: '+cursoTxt", "nota:'Alta desde Odoo · curso sin reconocer: '+cursoTxt")
+
+rep("async function syncForms(silent){\n", "async function syncForms(silent){\n  return autoImportForms(); /* 2027: la única fuente es el CRM de Odoo */\n")
+
+rep("              fecha:hoy(),proxPago:addMonth(hoy()),profesor:'Dr. Abdi',estado:'Activa',",
+    "              fecha:(ms27FechaFila(r)||hoy()),proxPago:addMonth(ms27FechaFila(r)||hoy()),profesor:'Dr. Abdi',estado:'Activa',")
+rep("b:false,alta:hoy(),nota:'Alta automática desde Odoo", "b:false,alta:(ms27FechaFila(r)||hoy()),nota:'Alta automática desde Odoo")
+
 # ---------------------------------------------------------------- calendario 2027
 n = html.count("'2026-08-03'")
 rep("'2026-08-03'", "'2027-01-11'", n)
@@ -147,7 +172,7 @@ rep("function render(){", "function render(){try{ms27Prep();}catch(e){console.lo
 rep("""  hero+
   '<div class="kpis">'+
     kpi('Egresos totales',moneyH(egr),'','red')+""",
-    """  ms27Bienvenida()+hero+ms27Hoy()+
+    """  ms27Bienvenida()+hero+ms27Hoy()+ms27Semestres()+
   '<div class="kpis">'+
     kpi('Egresos totales',moneyH(egr),'','red')+""")
 rep("""  return topbar('Dashboard','Resumen general del negocio · '+new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),""",
