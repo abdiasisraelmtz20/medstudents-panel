@@ -1,6 +1,6 @@
 # MedStudents · Panel 2027 (ENE–JUN 2027)
 
-Panel de inscripciones, cobranza y finanzas del ciclo 2027, versión `2027.3` (visible abajo en el menú).
+Panel de inscripciones, cobranza y finanzas del ciclo 2027, versión `2027.4` (visible abajo en el menú).
 Interfaz **Liquid Glass** del prototipo "Panel MedStudents v2".
 
 - **Las inscripciones llegan del CRM de Odoo** (formulario `/inscripcion` del sistema de inscripción
@@ -37,8 +37,9 @@ versiones *Irregular*) en una sola ficha semestral con precio de combo cuando ap
 oportunidad pasa a **Inscrito**, marca al alumno con acceso a la plataforma.
 
 ## Qué tiene el panel
-- **Entrada por usuario** (Abdi, Keren Saldaña, Santy, Annya): cada quien elige su nombre y escribe su PIN
-  propio o el del equipo. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.
+- **Entrada por usuario** (Abdi, Keren Saldaña, Santy, Annya): cada quien elige su nombre. La primera vez
+  entra con el PIN del equipo y el panel le pide crear su propio PIN; desde entonces solo entra con el suyo
+  (botón «Mi PIN» para cambiarlo). El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.
   Usuarios y PIN: Ciclo 2027 › Usuarios.
 - **Modo claro / oscuro** (abajo en el menú), vidrio translúcido y menú en píldoras.
 - **Meta del semestre** (Ciclo 2027) con avance en la tarjeta Semestres.
