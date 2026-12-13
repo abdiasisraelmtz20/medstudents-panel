@@ -25,6 +25,12 @@ function m2oNombre(v: unknown): string {
   }
   return "";
 }
+// El webhook de Odoo 19 manda stage_id solo como número (crm.stage de MedStudents)
+const ETAPAS: Record<number, string> = { 1: "New", 5: "Pendiente", 6: "Inscrito" };
+function etapaNombre(v: unknown): string {
+  if (typeof v === "number") return ETAPAS[v] ?? String(v);
+  return m2oNombre(v);
+}
 function txt(v: unknown): string {
   return v === false || v === null || v === undefined ? "" : String(v).trim();
 }
@@ -67,7 +73,7 @@ Deno.serve(async (req) => {
     universidad: txt(b.partner_name),
     semestre: campoDesc(desc, "Semestre"),
     cursos: campoDesc(desc, "Cursos"),
-    etapa: m2oNombre(b.stage_id),
+    etapa: etapaNombre(b.stage_id),
     activo: b.active !== false,
     creado: fechaOdoo(b.create_date) ?? new Date().toISOString(),
     actualizado: new Date().toISOString(),
