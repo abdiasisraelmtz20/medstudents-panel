@@ -1,0 +1,39 @@
+
+  /* ============ MS27 SKIN · Editorial claro (Propuesta A del Panel v2) ============ */
+  .msadm{--bg:#F6F4EE;--line:#E4E1D8;--ink:#0F1E33;--ink-soft:#5B6B80;--r:12px;
+    --shadow:0 1px 2px rgba(4,45,90,.05)}
+  .msadm{font-family:Inter,'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg)}
+  .msadm .side{background:#042D5A}
+  .msadm .nav button{color:#D7E0EE;border-radius:8px}
+  .msadm .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .msadm .nav button.on{background:#fff;color:#042D5A;box-shadow:none}
+  .msadm .nav button.on .ic{filter:none}
+  .msadm .nav .sep{color:#9FB2CC;letter-spacing:1.2px}
+  .msadm .topbar h2,.msadm .hval,.msadm .kpi .val,.msadm .ms27-num{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-weight:400;letter-spacing:.5px}
+  .msadm .topbar h2{font-size:46px;line-height:.95;color:#042D5A}
+  .msadm .topbar .sub{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600;color:#5B6B80}
+  .msadm .hval{font-size:52px;line-height:1}
+  .msadm .kpi .val{font-size:34px}
+  .msadm .card,.msadm .kpi,.msadm .hcard.pend{background:#fff;border:1px solid var(--line);box-shadow:none;border-radius:12px}
+  .msadm .hcard.ing{background:#042D5A}
+  .msadm .card .hd h3{color:#042D5A;font-weight:700}
+  .msadm .btn{border-radius:8px;min-height:38px}
+  .msadm .btn.pri{background:#EF4150;border-color:#EF4150;color:#fff}
+  .msadm .btn.navy{background:#042D5A;color:#fff}
+  .msadm table thead th{color:#5B6B80;font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}
+  /* acciones principales siempre visibles (lección del v1) */
+  .msadm .tbl-wrap td:last-child,.msadm .tbl-wrap th:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(4,45,90,.15)}
+  .msadm .tbl-wrap thead th:last-child{background:#FBFAF6}
+  /* tarjeta Hoy */
+  .msadm .ms27-hoy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+  .msadm .ms27-hoy a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-radius:10px;background:#fff;border:1px solid var(--line);text-decoration:none;color:#0F1E33;font-size:13.5px;font-weight:600;cursor:pointer}
+  .msadm .ms27-hoy a:hover{border-color:#042D5A}
+  .msadm .ms27-hoy a.alerta{background:#FFF1F2;border-color:#F7C5CA}
+  .msadm .ms27-hoy a b{font-family:'Bebas Neue',Impact,sans-serif;font-size:30px;font-weight:400;color:#042D5A;line-height:1}
+  .msadm .ms27-hoy a.alerta b{color:#EF4150}
+  .msadm .ms27-ciclo{display:inline-flex;align-items:center;gap:6px;background:#FBF3DD;color:#6B5312;border:1px solid #EAD9A6;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.6px}
+  .msadm .ms27-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#042D5A;color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:16px}
+  .msadm .ms27-banner b{color:#C8A84B}
+  .msadm .ms27-banner .btn{background:#C8A84B;color:#042D5A;border:none;font-weight:700}
+  #ms27Nueva{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#EF4150;color:#fff;padding:10px 18px;border-radius:999px;font:600 13px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.2);cursor:pointer}
+  @media(max-width:900px){.msadm .ms27-hoy{grid-template-columns:repeat(2,minmax(0,1fr))}.msadm .topbar h2{font-size:36px}}
