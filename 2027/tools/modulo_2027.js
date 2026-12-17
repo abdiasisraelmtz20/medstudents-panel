@@ -148,11 +148,12 @@ async function ms27TraerEstadisticas(){
   if(sbClient&&sbInited){
     try{const{data}=await sbClient.from('ms_state').select('data').eq('id','ma'+'in').single();if(data&&data.data&&data.data.insc){old=data.data;fuente='Supabase';}}catch(e){}
   }
-  if(!old){try{const o=JSON.parse(localStorage.getItem(DB_KEY_2026)||'null');if(o&&o.insc){old=o;fuente='este navegador';}}catch(e){}}
+  if(!old){try{const o=JSON.parse(localStorage.getItem(DB_KEY_2026)||'null');if(o&&o.insc&&o.insc.length){old=o;fuente='este navegador';}}catch(e){}}
   if(!old){toast('No encontré el panel 2026B. Conecta Supabase (Respaldo) o abre el panel 2026 en este navegador.','err');return;}
   const cur=db;let st;
   try{db=old;['cursos','alumnos','insc','pagos','egresos'].forEach(k=>{db[k]=db[k]||[];});st=ms27Agregar();}
   finally{db=cur;old=null;}
+  if(!st||!st.alumnos){toast('El panel 2026B que encontré está vacío (0 alumnos). Conecta Supabase en Respaldo y vuelve a intentarlo.','err');return;}
   const h=ms27Hist().filter(x=>x.sem!=='2026B');
   h.push(Object.assign({sem:'2026B',label:'Ago–Dic 2026',fuente:'panel 2026B ('+fuente+')',tomado:hoy()},st));
   db.cfg.hist=h;
@@ -229,7 +230,7 @@ function ms27Bienvenida(){
   const falta=[];
   if(!sbCfg())falta.push('conectar Supabase (Respaldo)');
   else if(!(window._odooFilas||[]).length)falta.push('activar el webhook de Odoo (ODOO_CONEXION.md)');
-  if(!ms27Hist().some(x=>x.sem==='2026B'))falta.push('traer los números del 2026B');
+  if(!ms27Hist().some(x=>x.sem==='2026B'&&x.alumnos>0))falta.push('traer los números del 2026B');
   const ph=(db.cfg||{}).preciosHasta;if(ph&&ms27HoyLocal()>ph)falta.push('revisar los precios por materia (la preventa terminó el '+ph.split('-').reverse().join('/')+')');
   if(!falta.length)return '';
   return '<div class="ms27-banner"><div><span class="ms27-ciclo">CICLO '+esc(SEM_TXT)+'</span><div style="margin-top:8px;font-size:14px">Para arrancar falta: <b>'+falta.map(esc).join(' · ')+'</b></div></div>'+
