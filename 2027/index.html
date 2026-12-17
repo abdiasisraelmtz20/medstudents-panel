@@ -668,7 +668,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
-console.log("MedStudents Panel 2027.10 cargado");
+console.log("MedStudents Panel 2027.11 cargado");
 /* Badge de versión visible en pantalla */
 setTimeout(function(){
   try{
@@ -676,7 +676,7 @@ setTimeout(function(){
     if(foot&&!document.getElementById('msadmVersion')){
       var b=document.createElement('div');
       b.id='msadmVersion';
-      b.textContent='2027.10';
+      b.textContent='2027.11';
       b.style.cssText='position:absolute;bottom:6px;left:8px;background:#C8A84B;color:#042D5A;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;letter-spacing:.5px;z-index:5';
       var side=document.querySelector('.msadm .side');
       if(side){side.style.position='relative';side.appendChild(b);}
@@ -684,7 +684,7 @@ setTimeout(function(){
   }catch(e){}
 },400);
 /* ================= MedStudents Admin · Dr. Abdías Martínez ================= */
-const APP_VER='2027.10', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
+const APP_VER='2027.11', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
 const DB_KEY='medstudents_admin_2027';
 const DB_KEY_2026='medstudents_admin_v1';
 /* migraciones de un solo uso del 2026: en el 2027 NO deben correr */
@@ -4299,7 +4299,8 @@ mergeDb=function(l,c){
     const k=i.alumnoId+'|'+i.cursoId;
     if(!vistas[k]){vistas[k]=i;return;}
     const keep=vistas[k];
-    if((+i.meta||0)>(+keep.meta||0))keep.meta=i.meta;
+    /* v95: el costo NO se sube al fusionar (el duplicado suele traer el precio de lista y borraba los descuentos) */
+    if(!(+keep.meta>0)&&(+i.meta>0))keep.meta=i.meta;
     if(i.rep&&!keep.rep)keep.rep=i.rep;
     if(i.numPagos&&!keep.numPagos)keep.numPagos=i.numPagos;
     if(i.bit&&i.bit.length)keep.bit=[].concat(keep.bit||[],i.bit);
@@ -4312,8 +4313,13 @@ mergeDb=function(l,c){
   }
   /* quitar pagos idénticos duplicados (mismo insc, fecha, monto y ref) */
   const pk={}, antes=(r.pagos||[]).length;
+  /* v95: un pago anulado nunca "gana" sobre uno vigente, y los pagos restaurados o sin referencia no se tocan
+     (dos pagos iguales el mismo día pueden ser reales: antes se borraban y se perdía dinero) */
   r.pagos=(r.pagos||[]).filter(p=>{
-    const k=p.inscId+'|'+(p.fecha||'')+'|'+Math.round(+p.monto||0)+'|'+String(p.ref||'').toLowerCase().trim();
+    if(p.restaurado||p.anulado)return true;
+    const ref=String(p.ref||'').toLowerCase().trim();
+    if(!ref)return true;
+    const k=p.inscId+'|'+(p.fecha||'')+'|'+Math.round(+p.monto||0)+'|'+ref;
     if(pk[k])return false; pk[k]=1; return true;
   });
   const nPag=antes-r.pagos.length;
