@@ -177,7 +177,7 @@ async function init(){
     const{createClient}=window.supabase;
     sb=createClient(SB_URL,SB_KEY);
     /* Cargar cursos vía función pública segura (no expone finanzas) */
-    const{data:cs}=await sb.rpc('ms_portal_cursos');
+    const{data:cs}=await sb.rpc('ms27_portal_cursos');
     if(cs)cursos=cs.map(c=>({id:c.id,nombre:c.nombre,precio:+c.precio||0}));
   }catch(e){ /* modo demo / sin conexión */ }
   llenarCursos();
@@ -204,7 +204,7 @@ function buscar(v){
   buscarT=setTimeout(async()=>{
     if(!sb){box.innerHTML='';no.style.display='block';return;}
     try{
-      const{data,error}=await sb.rpc('ms_portal_buscar',{q:t});
+      const{data,error}=await sb.rpc('ms27_portal_buscar',{q:t});
       if(error)throw error;
       const res=data||[];
       alumnos=res;
@@ -224,7 +224,7 @@ async function pick(id){
   $('s2who').textContent='Hola '+sel.nombre+' 👋 confirma los datos de tu pago.';
   insc=[];
   try{
-    const{data}=await sb.rpc('ms_portal_cursos_alumno',{aid:id});
+    const{data}=await sb.rpc('ms27_portal_cursos_alumno',{aid:id});
     insc=data||[];
     if(insc.length===1)$('curso').value=String(insc[0].curso_id);
   }catch(e){}
@@ -293,7 +293,7 @@ async function enviar(){
     /* ANTI-FRAUDE: verificar vía función segura que la referencia no se repita */
     if(sb && payload.referencia){
       try{
-        const{data:existe}=await sb.rpc('ms_portal_ref_existe',{ref:payload.referencia});
+        const{data:existe}=await sb.rpc('ms27_portal_ref_existe',{ref:payload.referencia});
         if(existe===true){
           btn.disabled=false;btn.innerHTML='✅ Reportar mi pago';
           showErr('⚠️ Esta referencia bancaria ('+payload.referencia+') ya fue reportada antes. Si es un pago diferente, verifica el número. Si ya lo reportaste, no necesitas hacerlo de nuevo.');
@@ -304,10 +304,10 @@ async function enviar(){
     if(sb){
       /* 2027: el alumno no puede leer la tabla (RLS), así que el folio lo da una función segura */
       let folio=null;
-      const r1=await sb.rpc('ms_portal_reportar',{p:payload});
+      const r1=await sb.rpc('ms27_portal_reportar',{p:payload});
       if(!r1.error&&r1.data!=null){folio=r1.data;}
       else{
-        const r2=await sb.from('ms_pagos_reportados').insert(payload);
+        const r2=await sb.from('ms_pagos_reportados').insert(Object.assign({ciclo:'2027'},payload));
         if(r2.error)throw new Error(r2.error.message);
       }
       $('folio').textContent=folio?('Folio: RP-'+String(folio).padStart(5,'0')):'Reporte recibido. Te confirmaremos por WhatsApp.';
