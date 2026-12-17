@@ -89,6 +89,7 @@ async function comprobante(b: Record<string, unknown>): Promise<Response> {
     if (ins && txt(ins.cursos)) break;
     if (k < 4) await espera(2500);
   }
+  if (!ins) return Response.json({ ok: true, omitido: "la oportunidad no es una inscripción" });
 
   // 3) guardar el archivo en el bucket (enlace permanente para quien valida)
   const ext = /pdf/i.test(tipo) ? "pdf" : (tipo.split("/")[1] || "jpg").replace("jpeg", "jpg");
