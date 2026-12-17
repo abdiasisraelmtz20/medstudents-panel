@@ -665,7 +665,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
-console.log("MedStudents Panel 2027.6 cargado");
+console.log("MedStudents Panel 2027.7 cargado");
 /* Badge de versión visible en pantalla */
 setTimeout(function(){
   try{
@@ -673,7 +673,7 @@ setTimeout(function(){
     if(foot&&!document.getElementById('msadmVersion')){
       var b=document.createElement('div');
       b.id='msadmVersion';
-      b.textContent='2027.6';
+      b.textContent='2027.7';
       b.style.cssText='position:absolute;bottom:6px;left:8px;background:#C8A84B;color:#042D5A;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;letter-spacing:.5px;z-index:5';
       var side=document.querySelector('.msadm .side');
       if(side){side.style.position='relative';side.appendChild(b);}
@@ -681,7 +681,7 @@ setTimeout(function(){
   }catch(e){}
 },400);
 /* ================= MedStudents Admin · Dr. Abdías Martínez ================= */
-const APP_VER='2027.6', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
+const APP_VER='2027.7', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
 const DB_KEY='medstudents_admin_2027';
 const DB_KEY_2026='medstudents_admin_v1';
 /* migraciones de un solo uso del 2026: en el 2027 NO deben correr */
@@ -6916,6 +6916,8 @@ function ms27Prep(){
     db.cfg.precios27=Object.assign({},db.cfg.precios27||{},{AH:6000,EB:6000});
     db.cfg.combosDespues={AH:6500,EB:6500};
   }
+  /* preventa extendida al 1 de enero de 2027 (indicado por el Dr. Abdi el 17-dic) */
+  if((db.cfg.precios27v||0)<3){db.cfg.precios27v=3;db.cfg.preciosHasta='2027-01-01';}
   ms27Precios();
   const h=ms27Hist().find(x=>x.sem==='2026B')||MS27_2026A;
   SEM_ANT={label:'Sem. '+h.sem+' ('+h.label+')',ingresos:{},alumnos:{['Alumnos '+h.sem]:h.alumnos},total:h.ingresos,fuente:h.fuente};
@@ -7195,7 +7197,7 @@ function ms27LockUsuarios(){
   const yo=ms27Yo();
   box.innerHTML='<div class="ms27-users">'+ms27Usu().filter(u=>u.activo!==false).map(u=>
     '<button type="button" class="'+(yo&&yo.nombre===u.nombre?'on':'')+'" data-u="'+esc(u.nombre)+'">'+ms27Av(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(u.rol)+'</small></span></button>').join('')+'</div>'+
-    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':'Primera vez: escribe el PIN del equipo y luego crearás el tuyo')+'</div>';
+    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':((db.cfg||{}).pinObligatorio?'Primera vez: escribe el PIN del equipo y luego crearás el tuyo':'Escribe el PIN del equipo'))+'</div>';
   box.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{
     try{localStorage.setItem('msadm27_yo',b.dataset.u);}catch(e){}
     ms27LockUsuarios();const i=document.getElementById('msadmPin');if(i){i.value='';i.focus();}
@@ -7211,7 +7213,7 @@ function ms27Entrar(){
   try{aplicarRol();}catch(e){}
   ms27Pie();
   if(ms27Rol()==='asis'&&['dash','ajustes','fin','egresos','conciliacion'].includes(view))go('alumnos');
-  if(!y.pin)setTimeout(()=>{try{ms27MiPin(true);}catch(e){}},700);
+  if(!y.pin&&(db.cfg||{}).pinObligatorio)setTimeout(()=>{try{ms27MiPin(true);}catch(e){}},700);
 }
 /* cada usuario elige su PIN (se sincroniza con la nube junto con la configuración) */
 function ms27MiPin(primera){
@@ -7261,13 +7263,15 @@ function ms27Usuarios(){
   if(ms27Rol()==='asis'){toast('Solo el administrador gestiona usuarios.','err');return;}
   const us=ms27Usu();
   openModal('Usuarios del panel',
-    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:10px">Cada quien entra eligiendo su nombre y crea su propio PIN la primera vez (entra con el PIN del equipo). Si alguien lo olvida, pulsa «Quitar PIN propio» y lo vuelve a crear al entrar. Al desactivar a alguien pierde el acceso, pero su nombre se conserva en la bitácora. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.</div>'+
+    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:10px">Por ahora todos entran con el PIN del equipo. Cuando el equipo esté confirmado, activa «Pedir PIN propio» y cada quien creará el suyo al entrar. Si alguien lo olvida, pulsa «Quitar PIN propio» y lo vuelve a crear al entrar. Al desactivar a alguien pierde el acceso, pero su nombre se conserva en la bitácora. El asistente no ve Dashboard, Respaldo, Finanzas ni Ciclo 2027.</div>'+
     us.map((u,ix)=>'<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border-radius:18px;border:1px solid var(--lg-edge);background:var(--lg-inner)">'+
       ms27Av(u)+'<div style="flex:1;min-width:140px"><b>'+esc(u.nombre)+'</b><div class="tsub">'+esc(u.rol)+(u.pin?' · PIN propio':' · PIN del equipo')+(u.activo===false?' · desactivado':'')+'</div></div>'+
       '<button type="button" class="btn sm" onclick="MSADM.ms27UsuPin('+ix+')">'+(u.pin?'Quitar PIN propio':'Poner PIN propio')+'</button>'+
       (u.rol==='Administrador'?'':'<button type="button" class="btn sm" onclick="MSADM.ms27UsuActivo('+ix+')">'+(u.activo===false?'Activar':'Desactivar')+'</button>')+'</div>').join('')+
-    '<div class="fld full" style="margin-top:12px"><label>Nuevo usuario (rol asistente)</label><input name="nuevo" placeholder="Nombre"></div>',
+    '<div class="fld full" style="margin-top:12px"><label>Nuevo usuario (rol asistente)</label><input name="nuevo" placeholder="Nombre"></div>'+
+    '<div class="fld full"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" name="pinObl" style="width:auto"'+((db.cfg||{}).pinObligatorio?' checked':'')+'> Pedir PIN propio: cada quien crea el suyo la próxima vez que entre</label></div>',
   fd=>{
+    db.cfg.pinObligatorio=!!fd.get('pinObl');
     const n=String(fd.get('nuevo')||'').trim();
     if(n){if(us.some(u=>u.nombre.toLowerCase()===n.toLowerCase())){toast('Ya existe ese usuario.','err');return;}us.push({nombre:n,rol:'Asistente',activo:true});logA('Agregó al usuario '+n);}
     save();closeModal();ms27LockUsuarios();toast(n?'Usuario agregado ✓':'Listo ✓');
