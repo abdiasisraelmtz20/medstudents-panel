@@ -24,6 +24,8 @@ function ms27Prep(){
   /* el 2027 no usa Google Forms/Sheets */
   if(srv&&srv.url){srv={url:'',key:''};try{store.set('msadm27_srv',JSON.stringify(srv));}catch(e){}}
   if(db.cfg.srv)delete db.cfg.srv;
+  /* IA que lee comprobantes: la misma Edge Function del 2026B */
+  if(!db.cfg.edgeUrl)db.cfg.edgeUrl='https://rxmwygxlrepqnhrpcqlk.supabase.co/functions/v1/leer-comprobante-ts';
   /* nada de bases de alumnos de semestres pasados */
   if(db.exAlumnos&&db.exAlumnos.length)db.exAlumnos=[];
   /* precios de preventa 2027 indicados por el Dr. Abdi (vigentes hasta el 25 de diciembre de 2026) */
