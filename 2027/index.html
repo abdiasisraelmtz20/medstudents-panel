@@ -668,7 +668,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 (function(){
-console.log("MedStudents Panel 2027.11 cargado");
+console.log("MedStudents Panel 2027.12 cargado");
 /* Badge de versión visible en pantalla */
 setTimeout(function(){
   try{
@@ -676,7 +676,7 @@ setTimeout(function(){
     if(foot&&!document.getElementById('msadmVersion')){
       var b=document.createElement('div');
       b.id='msadmVersion';
-      b.textContent='2027.11';
+      b.textContent='2027.12';
       b.style.cssText='position:absolute;bottom:6px;left:8px;background:#C8A84B;color:#042D5A;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;letter-spacing:.5px;z-index:5';
       var side=document.querySelector('.msadm .side');
       if(side){side.style.position='relative';side.appendChild(b);}
@@ -684,7 +684,7 @@ setTimeout(function(){
   }catch(e){}
 },400);
 /* ================= MedStudents Admin · Dr. Abdías Martínez ================= */
-const APP_VER='2027.11', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
+const APP_VER='2027.12', MS_CICLO='2027', STATE_ID='ms2027', SEM_TXT='ENE–JUN 2027';
 const DB_KEY='medstudents_admin_2027';
 const DB_KEY_2026='medstudents_admin_v1';
 /* migraciones de un solo uso del 2026: en el 2027 NO deben correr */
@@ -6909,6 +6909,8 @@ function ms27Prep(){
   /* el 2027 no usa Google Forms/Sheets */
   if(srv&&srv.url){srv={url:'',key:''};try{store.set('msadm27_srv',JSON.stringify(srv));}catch(e){}}
   if(db.cfg.srv)delete db.cfg.srv;
+  /* IA que lee comprobantes: la misma Edge Function del 2026B */
+  if(!db.cfg.edgeUrl)db.cfg.edgeUrl='https://rxmwygxlrepqnhrpcqlk.supabase.co/functions/v1/leer-comprobante-ts';
   /* nada de bases de alumnos de semestres pasados */
   if(db.exAlumnos&&db.exAlumnos.length)db.exAlumnos=[];
   /* precios de preventa 2027 indicados por el Dr. Abdi (vigentes hasta el 25 de diciembre de 2026) */

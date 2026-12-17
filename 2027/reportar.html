@@ -131,6 +131,7 @@
         <div id="dropPreview" style="display:none"><img id="prev"><div class="hint" style="margin-top:8px">Toca para cambiar la imagen</div></div>
       </div>
       <input type="file" id="file" accept="image/*" style="display:none" onchange="onFile(this)">
+      <div id="iaBox" style="display:none;margin-top:12px;padding:12px 14px;border-radius:12px;background:#F3F6FB;font-size:13.5px;line-height:1.45"></div>
       <div class="fld" style="margin-top:16px"><label>Nota (opcional)</label><textarea id="nota" rows="2" placeholder="¿Algo que debamos saber sobre tu pago?"></textarea></div>
       <button class="btn pri" id="sendBtn" onclick="enviar()">✅ Reportar mi pago</button>
       <button class="btn ghost" onclick="goStep(2)">← Volver</button>
@@ -158,7 +159,9 @@ const SB_URL='https://rxmwygxlrepqnhrpcqlk.supabase.co';
 const SB_KEY='sb_publishable_-iBWqmkoT6UIdGYTzyEsvg_g6ShBlFl';
 /* =============================================================================== */
 
-let sb=null, alumnos=[], cursos=[], insc=[], sel=null, esManual=false, imgData=null, imgFile=null;
+let sb=null, alumnos=[], cursos=[], insc=[], sel=null, esManual=false, imgData=null, imgFile=null, iaDatos=null, iaSeq=0;
+/* IA que lee el comprobante (la misma del 2026B, Edge Function en Supabase) */
+const IA_URL='https://rxmwygxlrepqnhrpcqlk.supabase.co/functions/v1/leer-comprobante-ts';
 const $=id=>document.getElementById(id);
 const money=n=>'$'+(Math.round(n||0)).toLocaleString('es-MX');
 const digits=s=>String(s||'').replace(/\D/g,'');
@@ -247,8 +250,57 @@ function onFile(inp){
     $('dropEmpty').style.display='none';
     $('dropPreview').style.display='block';
     $('drop').classList.add('has');
+    leerIA(imgData);
   };
   r.readAsDataURL(f);
+}
+/* reduce la foto para que la IA la lea rápido */
+function achicar(dataUrl){
+  return new Promise(res=>{
+    const im=new Image();
+    im.onload=()=>{
+      const k=Math.min(1,1600/Math.max(im.width,im.height));
+      const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      res(c.toDataURL('image/jpeg',0.85));
+    };
+    im.onerror=()=>res(null);
+    im.src=dataUrl;
+  });
+}
+function numIA(v){const n=+String(v==null?'':v).replace(/[^0-9.]/g,'');return isFinite(n)?n:0;}
+function fechaIA(v){const t=String(v||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;const m=t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);return m?(m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')):'';}
+async function leerIA(dataUrl){
+  const box=$('iaBox'),yo=++iaSeq;iaDatos=null;
+  box.style.display='block';box.innerHTML='🔍 Leyendo tu comprobante…';
+  try{
+    const peq=await achicar(dataUrl);if(!peq)throw new Error('img');
+    const r=await fetch(IA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageBase64:peq.split(',')[1],mediaType:'image/jpeg'})});
+    const j=await r.json();
+    if(yo!==iaSeq)return;
+    if(!(j&&j.ok&&j.datos))throw new Error('sin datos');
+    const d=j.datos;
+    iaDatos={monto:numIA(d.monto),fecha:fechaIA(d.fecha),ref:String(d.ref||d.folio||'').trim(),banco:String(d.banco||'').trim()};
+    if(!iaDatos.monto&&!iaDatos.ref){box.innerHTML='No pudimos leer los datos de esta imagen. No pasa nada: revisaremos tu comprobante a mano.';return;}
+    /* completar lo que el alumno dejó vacío */
+    if(!$('ref').value.trim()&&iaDatos.ref)$('ref').value=iaDatos.ref;
+    if(!(+$('monto').value)&&iaDatos.monto)$('monto').value=iaDatos.monto;
+    const escribio=+$('monto').value||0;
+    const distinto=iaDatos.monto&&escribio&&Math.abs(iaDatos.monto-escribio)>=1;
+    box.innerHTML='✅ <b>Leímos tu comprobante:</b> '+(iaDatos.monto?money(iaDatos.monto):'monto no visible')+
+      (iaDatos.fecha?' · '+iaDatos.fecha.split('-').reverse().join('/'):'')+(iaDatos.ref?' · Ref. '+esc(iaDatos.ref):'')+
+      (distinto?'<div style="margin-top:8px;color:#B3261E"><b>Ojo:</b> escribiste '+money(escribio)+' pero el comprobante dice '+money(iaDatos.monto)+'.</div>'+
+        '<button type="button" class="btn" style="margin-top:8px" onclick="usarIA()">Usar los datos del comprobante</button>':'');
+  }catch(e){
+    if(yo===iaSeq)box.innerHTML='No pudimos leer la imagen automáticamente. No pasa nada: revisaremos tu comprobante a mano.';
+  }
+}
+function usarIA(){
+  if(!iaDatos)return;
+  if(iaDatos.monto)$('monto').value=iaDatos.monto;
+  if(iaDatos.fecha)$('fecha').value=iaDatos.fecha;
+  if(iaDatos.ref)$('ref').value=iaDatos.ref;
+  leerIA(imgData);
 }
 async function enviar(){
   /* validaciones */
@@ -287,7 +339,7 @@ async function enviar(){
       referencia:$('ref').value.trim(),
       fecha_pago:$('fecha').value||new Date().toISOString().slice(0,10),
       comprobante:compUrl,
-      nota:$('nota').value.trim(),
+      nota:($('nota').value.trim()+(iaDatos?' [Lectura IA: '+(iaDatos.monto?money(iaDatos.monto):'sin monto')+(iaDatos.fecha?' · '+iaDatos.fecha:'')+(iaDatos.ref?' · ref '+iaDatos.ref:'')+(iaDatos.banco?' · '+iaDatos.banco:'')+((iaDatos.monto&&Math.abs(iaDatos.monto-monto)>=1)?' · ⚠ NO coincide con lo que escribió':'')+']':'')).trim(),
       estado:'pendiente'
     };
     /* ANTI-FRAUDE: verificar vía función segura que la referencia no se repita */
