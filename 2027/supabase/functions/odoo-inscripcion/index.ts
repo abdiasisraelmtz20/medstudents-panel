@@ -56,8 +56,9 @@ function fechaOdoo(v: unknown): string | null {
 
 
 // ---------- comprobante adjunto en el formulario de Odoo ----------
-// Odoo manda: id, name, mimetype, res_model, res_id, res_name y access_token
-// (enlace privado que genera la regla). Con él se descarga la imagen real.
+// Odoo manda: id, name, mimetype, res_model, res_id, res_name y description,
+// donde la regla deja el enlace privado ("ms27:<token>"). Con él se descarga
+// la imagen real.
 const IA_URL = (Deno.env.get("SUPABASE_URL") ?? "") + "/functions/v1/leer-comprobante-ts";
 const ODOO_URL = Deno.env.get("ODOO_URL") ?? "https://www.medstudents.page";
 // Script de Google (comprobantes_drive.gs) que guarda la copia en Drive.
@@ -86,7 +87,8 @@ const hoyMX = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10)
 async function comprobante(b: Record<string, unknown>): Promise<Record<string, unknown>> {
   const attId = Number(b._id ?? b.id);
   const leadId = Number(b.res_id);
-  const token = txt(b.access_token);
+  // la regla de Odoo deja el enlace privado en la descripción: "ms27:<token>"
+  const token = txt(b.access_token) || ((txt(b.description).match(/ms27:(\S+)/) || [])[1] ?? "");
   const tipo = txt(b.mimetype) || "image/jpeg";
   if (!attId || !leadId) return { ok: false, error: "adjunto incompleto" };
   if (!/^image\/|pdf/i.test(tipo)) return { ok: true, omitido: "no es imagen ni PDF" };
@@ -121,7 +123,9 @@ async function comprobante(b: Record<string, unknown>): Promise<Record<string, u
   // 4) copia en Supabase (vista previa en el panel)
   const ext = /pdf/i.test(tipo) ? "pdf" : (tipo.split("/")[1] || "jpg").replace("jpeg", "jpg");
   const limpio = alumno.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 40);
-  const ruta = `odoo_${leadId}_${attId}_${limpio}.${ext}`;
+  // parte aleatoria: el enlace no se puede adivinar
+  const azar = crypto.randomUUID().replace(/-/g, "");
+  const ruta = `odoo_${leadId}_${azar}_${limpio}.${ext}`;
   let url = "";
   if (bytes && bytes.length) {
     const { error: eUp } = await sb.storage.from("comprobantes").upload(ruta, bytes, { contentType: tipo, upsert: true });
@@ -184,7 +188,7 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return new Response("json inválido", { status: 400 }); }
 
   // adjunto (comprobante) de una oportunidad
-  if (txt(b.res_model) === "crm.lead" && ("access_token" in b || "datas" in b)) {
+  if (txt(b.res_model) === "crm.lead" && "mimetype" in b) {
     // se responde a Odoo al instante y el trabajo sigue en segundo plano
     const tarea = comprobante(b).then((r) => console.log("comprobante", JSON.stringify(r)))
       .catch((e) => console.error("comprobante", String(e)));
