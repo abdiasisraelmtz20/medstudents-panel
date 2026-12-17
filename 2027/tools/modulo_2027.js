@@ -247,7 +247,7 @@ function ms27Config(){
     f('odooFiltro','Nombre de la oportunidad contiene',c.odooFiltro,'Inscripción')+
     f('semIni','Inicio de clases',c.semIni||'2027-01-11','','date')+
     f('meta27','Meta de ingresos del semestre (MXN)',c.meta27||'','ej. 900000','number')+
-    '<div class="fld full"><button type="button" class="btn" onclick="MSADM.ms27Usuarios()">👥 Usuarios y PIN de cada quien</button></div>'+
+    '<div class="fld full"><button type="button" class="btn" onclick="MSADM.ms27Usuarios()">👥 Usuarios y PIN de cada quien</button> <button type="button" class="btn" onclick="MSADM.ms27CrearCursos()">📚 Crear los 4 cursos semestrales 2027</button></div>'+
     '<div class="tsub" style="margin:10px 0 4px;font-weight:700">Precios 2027 (fichas nuevas)</div>'+
     f('preciosHasta','Estos precios valen hasta',c.preciosHasta||'','','date')+
     MATS_ORDEN.map((m,ix)=>f('pr'+ix,m.charAt(0)+m.slice(1).toLowerCase()+' semestral',PRECIO_MAT[m],'','number')).join('')+
@@ -496,7 +496,8 @@ function ms27ChecarVersion(){
   }).catch(()=>{});
 }
 setTimeout(ms27ChecarVersion,15000);setInterval(ms27ChecarVersion,10*60*1000);
-Object.assign(window.MSADM,{ms27Config,ms27Hoy,ms27SyncOdoo,ms27TraerEstadisticas,ms27EditarSemestre,ms27BorrarSem});
+function ms27CrearCursos(){const n=ms27Catalogo();save();render();toast(n?('Se crearon '+n+' cursos semestrales 2027 ✓'):'Los 4 cursos semestrales 2027 ya existen.');}
+Object.assign(window.MSADM,{ms27CrearCursos,ms27Catalogo,ms27Config,ms27Hoy,ms27SyncOdoo,ms27TraerEstadisticas,ms27EditarSemestre,ms27BorrarSem});
 
 /* antes de cualquier temporizador del v94 */
 try{ms27Prep();}catch(e){}
