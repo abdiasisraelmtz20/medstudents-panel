@@ -15,7 +15,7 @@ import pathlib, re, sys
 
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 html = src.read_text(encoding='utf-8')
-APP_VER = '2027.8'
+APP_VER = '2027.9'
 
 
 def rep(old, new, count=1):

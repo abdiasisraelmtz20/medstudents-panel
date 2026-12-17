@@ -322,13 +322,62 @@ function ms27LockUsuarios(){
   const yo=ms27Yo();
   box.innerHTML='<div class="ms27-users">'+ms27Usu().filter(u=>u.activo!==false).map(u=>
     '<button type="button" class="'+(yo&&yo.nombre===u.nombre?'on':'')+'" data-u="'+esc(u.nombre)+'">'+ms27Av(u)+'<span><b>'+esc(u.nombre)+'</b><small>'+esc(u.rol)+'</small></span></button>').join('')+'</div>'+
-    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':((db.cfg||{}).pinObligatorio?'Primera vez: escribe el PIN del equipo y luego crearás el tuyo':'Escribe el PIN del equipo'))+'</div>';
+    '<div class="ms27-lkhint">'+(yo&&yo.pin?'Escribe tu PIN personal':((db.cfg||{}).pinObligatorio?'Primera vez: escribe el PIN del equipo y luego crearás el tuyo':'Escribe el PIN del equipo'))+'</div>'+
+    '<button type="button" class="ms27-olvide" onclick="MSADM.ms27OlvidePin()">¿Olvidaste el PIN?</button>';
   box.querySelectorAll('button[data-u]').forEach(b=>b.onclick=()=>{
     try{localStorage.setItem('msadm27_yo',b.dataset.u);}catch(e){}
     ms27LockUsuarios();const i=document.getElementById('msadmPin');if(i){i.value='';i.focus();}
     document.querySelectorAll('#msadmDots i').forEach(x=>x.className='');
     const e=document.getElementById('msadmPinErr');if(e)e.textContent='';
   });
+}
+/* PIN olvidado: se restablece demostrando la clave de equipo de Supabase (solo la tiene el administrador).
+   De paso deja conectado este navegador a la nube. */
+const MS27_SB_URL='https://rxmwygxlrepqnhrpcqlk.supabase.co';
+async function ms27ClaveValida(url,key,clave){
+  const h={apikey:key,Authorization:'Bearer '+key,'x-ms-clave':clave,'Content-Type':'application/json'};
+  try{
+    const r=await fetch(url+'/rest/v1/rpc/ms_debug_header',{method:'POST',headers:h,body:'{}'});
+    if(r.ok){const d=await r.json();if(Array.isArray(d)&&d.length&&'coincide' in d[0])return d[0].coincide===true;}
+  }catch(e){}
+  try{
+    const r=await fetch(url+'/rest/v1/ms_state?select=id&limit=1',{headers:h});
+    if(!r.ok)return false;const d=await r.json();return Array.isArray(d)&&d.length>0;
+  }catch(e){return false;}
+}
+function ms27OlvidePin(){
+  const c=db.cfg||{};
+  const f=(n,l,v,t,ph)=>'<div class="fld full"><label>'+l+'</label><input name="'+n+'" type="'+(t||'text')+'" value="'+esc(v||'')+'" placeholder="'+esc(ph||'')+'" autocomplete="off"></div>';
+  openModal('Restablecer el PIN del equipo',
+    '<div class="tsub" style="grid-column:1/-1;white-space:normal;margin-bottom:6px">Solo el administrador puede hacerlo: escribe la <b>clave de equipo</b> de Supabase. Si es correcta, eliges el PIN nuevo y este navegador queda conectado a la nube.</div>'+
+    f('url','URL del proyecto Supabase',c.sbUrl||MS27_SB_URL)+
+    f('key','Llave publishable (anon) de Supabase',c.sbKey||'','text','sb_publishable_…')+
+    f('clave','Clave de equipo','','password')+
+    '<div class="fld"><label>PIN nuevo</label><input name="p1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="····"></div>'+
+    '<div class="fld"><label>Repítelo</label><input name="p2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="····"></div>',
+  async fd=>{
+    const g=k=>String(fd.get(k)||'').trim();
+    const url=g('url').replace(/\/+$/,''),key=g('key'),clave=g('clave'),a=g('p1'),b=g('p2');
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)){toast('Revisa la URL de Supabase.','err');return;}
+    if(!key||!clave){toast('Falta la llave publishable o la clave de equipo.','err');return;}
+    if(!/^\d{4}$/.test(a)){toast('El PIN debe ser de 4 dígitos.','err');return;}
+    if(a!==b){toast('Los dos PIN no coinciden.','err');return;}
+    toast('Verificando la clave con Supabase…');
+    if(!(await ms27ClaveValida(url,key,clave))){toast('Supabase no aceptó esa clave de equipo (o la llave). No se cambió nada.','err');return;}
+    db.cfg=db.cfg||{};
+    db.cfg.sbUrl=url;db.cfg.sbKey=key;db.cfg.sbClave=clave;
+    const nuevo=pinHash(a);db.cfg.pinHash=nuevo;
+    const adm=ms27Usu().find(u=>u.rol==='Administrador');if(adm&&adm.pin)delete adm.pin;
+    try{localStorage.setItem('msadm27_yo',adm?adm.nombre:'Abdi');}catch(e){}
+    logA('Restableció el PIN del equipo con la clave de Supabase');
+    save();closeModal();pinGuardar();
+    try{ms27Entrar();}catch(e){}
+    const lk=document.getElementById('msadmLock');if(lk)lk.classList.add('oculto');
+    try{await initSupabase();}catch(e){}
+    if(db.cfg.pinHash!==nuevo){db.cfg.pinHash=nuevo;save();}
+    render();
+    toast((/^(\d)\1{3}$/.test(a)||a==='1234'?'PIN restablecido ✓ Ojo: es muy fácil de adivinar; cámbialo cuando puedas. ':'PIN restablecido ✓ ')+'Este navegador ya quedó conectado a Supabase.');
+  },'Verificar y guardar');
 }
 /* al entrar: identidad, rol y vista permitida */
 function ms27Entrar(){
@@ -433,7 +482,7 @@ function ms27Glass(){
 }
 setTimeout(ms27Glass,250);
 setInterval(()=>{try{ms27RolMenu();}catch(e){}},1500);
-Object.assign(window.MSADM,{ms27MiPin,ms27Salir,ms27Tema,ms27Usuarios,ms27UsuPin,ms27UsuActivo});
+Object.assign(window.MSADM,{ms27OlvidePin,ms27MiPin,ms27Salir,ms27Tema,ms27Usuarios,ms27UsuPin,ms27UsuActivo});
 
 /* ---------- Aviso de versión nueva (GitHub Pages tarda en publicar) ---------- */
 function ms27ChecarVersion(){
