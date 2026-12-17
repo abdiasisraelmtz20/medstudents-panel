@@ -3,9 +3,10 @@
 //  Recibe el webhook de Odoo (CRM › oportunidad "Inscripción …") y guarda
 //  la inscripción en la tabla ms_odoo_inscripciones. El panel 2027 la lee.
 //  También recibe el COMPROBANTE que el alumno sube en el formulario
-//  (adjunto ir.attachment de la oportunidad): lo guarda en el bucket
-//  "comprobantes", lo lee con la IA (leer-comprobante-ts) y lo deja en
-//  ms_pagos_reportados (ciclo 2027) para validarlo en "Pagos por validar".
+//  (adjunto ir.attachment de la oportunidad): lo descarga de Odoo con su
+//  enlace privado, lo guarda en el bucket "comprobantes" y en Google Drive
+//  (drive/comprobantes_drive.gs), lo lee con la IA (leer-comprobante-ts) y
+//  lo deja en ms_pagos_reportados (ciclo 2027) en "Pagos por validar".
 //
 //  Secreto requerido (Edge Functions › Secrets):  ODOO_WEBHOOK_TOKEN
 //  URL para Odoo:
@@ -55,7 +56,15 @@ function fechaOdoo(v: unknown): string | null {
 
 
 // ---------- comprobante adjunto en el formulario de Odoo ----------
+// Odoo manda: id, name, mimetype, res_model, res_id, res_name y access_token
+// (enlace privado que genera la regla). Con él se descarga la imagen real.
 const IA_URL = (Deno.env.get("SUPABASE_URL") ?? "") + "/functions/v1/leer-comprobante-ts";
+const ODOO_URL = Deno.env.get("ODOO_URL") ?? "https://www.medstudents.page";
+// Script de Google (comprobantes_drive.gs) que guarda la copia en Drive.
+// Puede ponerse también como secreto DRIVE_WEBAPP_URL.
+const DRIVE_URL = Deno.env.get("DRIVE_WEBAPP_URL") ?? "";
+const IA_MAX = 4_800_000; // bytes; más pesado se captura a mano
+
 function numMX(v: unknown): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
   return isFinite(n) ? n : 0;
@@ -66,20 +75,26 @@ function fechaISO(v: unknown): string | null {
   const m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
   return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
 }
+function base64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const hoyMX = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
 
-async function comprobante(b: Record<string, unknown>): Promise<Response> {
+async function comprobante(b: Record<string, unknown>): Promise<Record<string, unknown>> {
   const attId = Number(b._id ?? b.id);
   const leadId = Number(b.res_id);
-  const datos = txt(b.datas);
+  const token = txt(b.access_token);
   const tipo = txt(b.mimetype) || "image/jpeg";
-  if (!attId || !leadId || !datos) return Response.json({ ok: false, error: "adjunto incompleto" }, { status: 400 });
-  if (!/^image\/|pdf/i.test(tipo)) return Response.json({ ok: true, omitido: "no es imagen ni PDF" });
+  if (!attId || !leadId) return { ok: false, error: "adjunto incompleto" };
+  if (!/^image\/|pdf/i.test(tipo)) return { ok: true, omitido: "no es imagen ni PDF" };
   const fileId = "odoo-" + attId;
 
   // 1) no repetir: el mismo adjunto solo se registra una vez
   const { data: ya } = await sb.from("ms_pagos_reportados").select("id").eq("file_id", fileId).limit(1);
-  if (ya && ya.length) return Response.json({ ok: true, repetido: true });
+  if (ya && ya.length) return { ok: true, repetido: true };
 
   // 2) datos del alumno (la inscripción puede llegar unos segundos después)
   let ins: Record<string, unknown> | null = null;
@@ -89,45 +104,72 @@ async function comprobante(b: Record<string, unknown>): Promise<Response> {
     if (ins && txt(ins.cursos)) break;
     if (k < 4) await espera(2500);
   }
-  if (!ins) return Response.json({ ok: true, omitido: "la oportunidad no es una inscripción" });
+  if (!ins) return { ok: true, omitido: "la oportunidad no es una inscripción" };
+  const alumno = txt(ins.nombre) || txt(b.res_name) || ("Oportunidad " + leadId);
+  const notas: string[] = ["Comprobante del formulario de inscripción de Odoo (oportunidad #" + leadId + ")"];
 
-  // 3) guardar el archivo en el bucket (enlace permanente para quien valida)
+  // 3) descargar la imagen real desde Odoo con el enlace privado
+  let bytes: Uint8Array | null = null;
+  if (token) {
+    try {
+      const r = await fetch(`${ODOO_URL}/web/content/${attId}?access_token=${encodeURIComponent(token)}`);
+      if (r.ok) bytes = new Uint8Array(await r.arrayBuffer());
+    } catch (_) { /* se queda sin archivo */ }
+  }
+  if (!bytes || !bytes.length) notas.push("no se pudo descargar el archivo: ábrelo en Odoo");
+
+  // 4) copia en Supabase (vista previa en el panel)
   const ext = /pdf/i.test(tipo) ? "pdf" : (tipo.split("/")[1] || "jpg").replace("jpeg", "jpg");
-  const ruta = `odoo_${leadId}_${attId}.${ext}`;
+  const limpio = alumno.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 40);
+  const ruta = `odoo_${leadId}_${attId}_${limpio}.${ext}`;
   let url = "";
-  try {
-    const bytes = Uint8Array.from(atob(datos), (c) => c.charCodeAt(0));
+  if (bytes && bytes.length) {
     const { error: eUp } = await sb.storage.from("comprobantes").upload(ruta, bytes, { contentType: tipo, upsert: true });
     if (!eUp) url = sb.storage.from("comprobantes").getPublicUrl(ruta).data.publicUrl;
-  } catch (_) { /* sin archivo: se valida desde Odoo */ }
+    else notas.push("no se guardó la copia: " + eUp.message);
+  }
 
-  // 4) leer con la IA (solo imágenes, y no muy pesadas)
+  // 5) leer con la IA (solo imágenes)
   let d: Record<string, unknown> = {};
-  let nota = "Comprobante del formulario de inscripción de Odoo (oportunidad #" + leadId + ")";
-  if (/^image\//i.test(tipo) && datos.length < 6_500_000) {
-    try {
-      const r = await fetch(IA_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: datos, mediaType: tipo }) });
-      const j = await r.json();
-      if (j && j.ok && j.datos) { d = j.datos; nota += " · leído con IA"; }
-      else nota += " · la IA no pudo leerlo: captura el monto a mano";
-    } catch (_) { nota += " · la IA no respondió: captura el monto a mano"; }
-  } else nota += /pdf/i.test(tipo) ? " · es PDF: ábrelo y captura el monto" : " · imagen muy pesada: captura el monto a mano";
+  if (bytes && bytes.length) {
+    if (/^image\//i.test(tipo) && bytes.length <= IA_MAX) {
+      try {
+        const r = await fetch(IA_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: base64(bytes), mediaType: tipo }) });
+        const j = await r.json();
+        if (j && j.ok && j.datos) { d = j.datos; notas.push("leído con IA"); }
+        else notas.push("la IA no pudo leerlo: captura el monto a mano");
+      } catch (_) { notas.push("la IA no respondió: captura el monto a mano"); }
+    } else notas.push(/pdf/i.test(tipo) ? "es PDF: ábrelo y captura el monto" : "imagen muy pesada: captura el monto a mano");
+  }
 
-  // 5) dejarlo en "Pagos por validar" del panel 2027
+  // 6) copia en Google Drive
+  let drive = "";
+  if (url && DRIVE_URL) {
+    try {
+      const r = await fetch(DRIVE_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, nombre: `${hoyMX()} · ${alumno} · opp ${leadId}.${ext}`,
+          descripcion: `Comprobante de ${alumno} · ${txt(ins.cursos)} · Odoo #${leadId}` }) });
+      const j = await r.json();
+      if (j && j.ok && j.url) drive = String(j.url);
+      else notas.push("no se guardó en Drive");
+    } catch (_) { notas.push("no se guardó en Drive"); }
+  }
+  if (drive) notas.push("Drive: " + drive);
+
+  // 7) dejarlo en "Pagos por validar" del panel 2027
   const fila = {
-    nombre: txt(ins?.nombre) || txt(b.res_name) || ("Oportunidad #" + leadId),
-    email: txt(ins?.correo), whatsapp: txt(ins?.whatsapp),
-    curso: txt(ins?.cursos) || "Inscripción 2027",
+    nombre: alumno, email: txt(ins.correo), whatsapp: txt(ins.whatsapp),
+    curso: txt(ins.cursos) || "Inscripción 2027",
     monto: numMX(d.monto), metodo: "Transferencia",
     referencia: txt(d.ref), folio: txt(d.folio), banco: txt(d.banco),
-    fecha_pago: fechaISO(d.fecha) ?? new Date().toISOString().slice(0, 10),
-    comprobante: url || (Deno.env.get("ODOO_URL") ?? "https://www.medstudents.page") + "/odoo/crm/" + leadId,
-    nota, estado: "pendiente", ciclo: "2027", file_id: fileId,
+    fecha_pago: fechaISO(d.fecha) ?? hoyMX(),
+    comprobante: url || drive || `${ODOO_URL}/odoo/crm/${leadId}`,
+    nota: notas.join(" · "), estado: "pendiente", ciclo: "2027", file_id: fileId,
   };
   const { data: nuevo, error } = await sb.from("ms_pagos_reportados").insert(fila).select("id").single();
-  if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
-  return Response.json({ ok: true, reporte: nuevo?.id, monto: fila.monto });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, reporte: nuevo?.id, monto: fila.monto, drive: !!drive };
 }
 
 Deno.serve(async (req) => {
@@ -142,7 +184,16 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return new Response("json inválido", { status: 400 }); }
 
   // adjunto (comprobante) de una oportunidad
-  if (txt(b.res_model) === "crm.lead" && "datas" in b) return await comprobante(b);
+  if (txt(b.res_model) === "crm.lead" && ("access_token" in b || "datas" in b)) {
+    // se responde a Odoo al instante y el trabajo sigue en segundo plano
+    const tarea = comprobante(b).then((r) => console.log("comprobante", JSON.stringify(r)))
+      .catch((e) => console.error("comprobante", String(e)));
+    // deno-lint-ignore no-explicit-any
+    const er = (globalThis as any).EdgeRuntime;
+    if (er && typeof er.waitUntil === "function") { er.waitUntil(tarea); return Response.json({ ok: true, enProceso: true }); }
+    await tarea;
+    return Response.json({ ok: true });
+  }
 
   const leadId = Number(b._id ?? b.id);
   if (!leadId) return new Response("sin id", { status: 400 });
