@@ -15,7 +15,7 @@ import pathlib, re, sys
 
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 html = src.read_text(encoding='utf-8')
-APP_VER = '2027.10'
+APP_VER = '2027.11'
 
 
 def rep(old, new, count=1):
@@ -29,7 +29,11 @@ def rep(old, new, count=1):
 # ---------------------------------------------------------------- identidad
 rep('<title>MedStudents · Panel de Control</title>', '<title>MedStudents · Panel 2027</title>')
 rep('console.log("MedStudents Panel v86 cargado");', 'console.log("MedStudents Panel ' + APP_VER + ' cargado");')
-rep("b.textContent='v94';", "b.textContent='" + APP_VER + "';")
+import re as _re
+_m = _re.findall(r"b\.textContent='v9\d+';", html)
+if len(_m) != 1:
+    raise SystemExit('ERROR: no encontré la etiqueta de versión del panel base')
+rep(_m[0], "b.textContent='" + APP_VER + "';")
 
 rep('Panel administrativo 2026', 'Panel administrativo 2027')
 
